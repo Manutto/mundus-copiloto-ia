@@ -1,0 +1,62 @@
+{
+  "contrato": "C1",
+  "version": "1.1",
+  "descripcion": "Extracto de Backend/src/main/resources/sdi/estructura_ddp.json: una sección agrupadora (1.3), una sección con datos SDI (1.3.6) y una sección que en el EIA se agrupa con otras (1.7.8). El archivo completo es la fuente de verdad.",
+  "secciones": [
+    {
+      "codigo": "1.3",
+      "padre": "1",
+      "codigoEia": "1.3",
+      "titulo": "Antecedentes generales",
+      "tituloEia": "Antecedentes generales",
+      "aplicaA": [
+        "DIA",
+        "EIA"
+      ],
+      "camposSdi": [],
+      "consultaBase": null,
+      "fuentes": [],
+      "mvp": false
+    },
+    {
+      "codigo": "1.3.6",
+      "padre": "1.3",
+      "codigoEia": "1.3.6",
+      "titulo": "Vida útil del proyecto",
+      "tituloEia": "Vida útil del proyecto",
+      "aplicaA": [
+        "DIA",
+        "EIA"
+      ],
+      "camposSdi": [
+        "vida_util"
+      ],
+      "consultaBase": "vida útil del proyecto y fase de cierre",
+      "fuentes": [
+        "GUIA",
+        "DDP"
+      ],
+      "mvp": true
+    },
+    {
+      "codigo": "1.7.8",
+      "padre": "1.7",
+      "codigoEia": "1.7.8",
+      "titulo": "Cantidad y manejo de residuos sólidos",
+      "tituloEia": "Cantidad y manejo de residuos, productos químicos y otras sustancias",
+      "aplicaA": [
+        "DIA",
+        "EIA"
+      ],
+      "camposSdi": [
+        "residuos_construccion"
+      ],
+      "consultaBase": "cantidad, almacenamiento y manejo de residuos sólidos domésticos, industriales no peligrosos y peligrosos en la fase de construcción",
+      "fuentes": [
+        "GUIA",
+        "DDP"
+      ],
+      "mvp": true
+    }
+  ]
+}

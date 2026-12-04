@@ -1,0 +1,21 @@
+# PostgreSQL y volumen aislados mediante el nombre de proyecto mundus-tests.
+services:
+  postgres:
+    ports: !reset []
+  tests:
+    image: maven:3.9-eclipse-temurin-17
+    working_dir: /workspace
+    volumes:
+      - ./Backend:/workspace
+      - maven_test_cache:/root/.m2
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-mundus}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["mvn", "-B", "test"]
+
+volumes:
+  maven_test_cache:

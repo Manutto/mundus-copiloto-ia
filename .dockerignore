@@ -1,0 +1,11 @@
+# El backend usa la raíz como contexto: enviar solo fuentes necesarias al build.
+**
+!Backend/
+!Backend/pom.xml
+!Backend/Dockerfile
+!Backend/src/
+!Backend/src/**
+!Preparador/
+!Preparador/requirements.txt
+!Preparador/extractor.py
+!.dockerignore

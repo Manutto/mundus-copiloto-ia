@@ -1,0 +1,440 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  FlaskConical,
+  Save,
+  ShieldAlert,
+} from 'lucide-react';
+import { ETIQUETA_MOTIVO } from '../../constants/mundus';
+import { ErrorMundus, esInyeccion, mundusApi } from '../../services/mundus';
+import type {
+  CatalogoRespuesta,
+  ErrorCampo,
+  MotivoEdicion,
+  ProyectoSdi,
+  VersionResumen,
+} from '../../types/mundus';
+import {
+  aProyecto,
+  borradorDesde,
+  borradorVacio,
+  bloquesVisibles,
+  camposDeBloque,
+  contarDisponibles,
+  erroresPorCampo,
+  validarEncabezado,
+  sincronizarNombre,
+  CAMPO_NOMBRE,
+  type Borrador,
+  type CampoBorrador,
+} from '../../utils/mundus';
+import CampoSdi, { MENSAJE_INYECCION } from './CampoSdi';
+import EncabezadoProyecto from './EncabezadoProyecto';
+import HistorialVersiones from './HistorialVersiones';
+import ModalMotivo from './ModalMotivo';
+
+const CLAVE_AUTOR = 'mundus-autor';
+/**
+ * "Cargar ejemplo LAT": en desarrollo (npm run dev) o en un build de demo (VITE_DEMO=true, D22).
+ * Es una constante de build: si es false, el import del ejemplo queda fuera del bundle.
+ */
+const DEMO_HABILITADA = import.meta.env.DEV || import.meta.env.VITE_DEMO === 'true';
+const ETIQUETAS_ENCABEZADO: Record<string, string> = {
+  nombre: 'Nombre del proyecto',
+  tipoIngreso: 'Tipo de ingreso',
+  'tipologia.literal': 'Tipología',
+  'tipologia.descripcion': 'Descripción de la tipología',
+  regiones: 'Regiones',
+  comunas: 'Comunas',
+  pasActivos: 'PAS',
+  creadoPor: 'Autor',
+  motivoCambio: 'Motivo del cambio',
+};
+
+function autorRecordado() {
+  try {
+    return localStorage.getItem(CLAVE_AUTOR) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Formulario SDI dibujado solo desde el catálogo (GET /api/mundus/sdi/catalogo). Un proyecto nuevo
+ * se guarda con POST (v1); uno existente pide el motivo y guarda con PUT (v n+1).
+ */
+export default function FormularioSdi({
+  catalogo,
+  proyectoInicial,
+  onVolver,
+}: {
+  catalogo: CatalogoRespuesta;
+  proyectoInicial: number | null;
+  onVolver: () => void;
+}) {
+  const [proyectoId, setProyectoId] = useState<number | null>(proyectoInicial);
+  const [borrador, setBorrador] = useState<Borrador>(() =>
+    borradorVacio(catalogo, autorRecordado()),
+  );
+  const [versiones, setVersiones] = useState<VersionResumen[]>([]);
+  const [viendo, setViendo] = useState<{ version: number; borrador: Borrador } | null>(null);
+  const [abiertos, setAbiertos] = useState<Set<string>>(() => new Set(['DATOS_PROYECTO']));
+  const [cargando, setCargando] = useState(proyectoInicial !== null);
+  const [guardando, setGuardando] = useState(false);
+  const [pidiendoMotivo, setPidiendoMotivo] = useState(false);
+  const [errores, setErrores] = useState<ErrorCampo[]>([]);
+  const [aviso, setAviso] = useState('');
+  const [exito, setExito] = useState('');
+  const [sucio, setSucio] = useState(false);
+
+  const cargarVersiones = useCallback(async (id: number, signal?: AbortSignal) => {
+    setVersiones(await mundusApi.versiones(id, signal));
+  }, []);
+
+  useEffect(() => {
+    if (proyectoInicial === null) return;
+    const controller = new AbortController();
+    (async () => {
+      try {
+        const [vigente] = await Promise.all([
+          mundusApi.vigente(proyectoInicial, controller.signal),
+          cargarVersiones(proyectoInicial, controller.signal),
+        ]);
+        setBorrador(borradorDesde(vigente, catalogo));
+      } catch (e) {
+        if (!controller.signal.aborted)
+          setAviso(e instanceof Error ? e.message : 'No se pudo cargar el proyecto');
+      } finally {
+        if (!controller.signal.aborted) setCargando(false);
+      }
+    })();
+    return () => controller.abort();
+  }, [proyectoInicial, catalogo, cargarVersiones]);
+
+  const visible = viendo?.borrador ?? borrador;
+  const soloLectura = viendo !== null;
+  const bloques = useMemo(
+    () => bloquesVisibles(catalogo, visible.pasActivos),
+    [catalogo, visible.pasActivos],
+  );
+  const porCampo = useMemo(() => erroresPorCampo(errores), [errores]);
+  const pasDisponibles = useMemo(
+    () => catalogo.catalogo.bloques.filter((b) => b.pas).map((b) => b.pas as string),
+    [catalogo],
+  );
+  const total = useMemo(() => {
+    const campos = bloques.flatMap((b) => camposDeBloque(catalogo, b));
+    return contarDisponibles(campos, visible);
+  }, [bloques, catalogo, visible]);
+  const etiquetaDe = (campo: string) => {
+    const raiz = campo.split('.')[0];
+    return (
+      ETIQUETAS_ENCABEZADO[campo] ??
+      catalogo.catalogo.campos.find((c) => c.codigo === raiz)?.etiqueta ??
+      campo
+    );
+  };
+  const hayInyeccion = errores.some(esInyeccion);
+
+  const actualizar = (cambio: (b: Borrador) => Borrador) => {
+    setBorrador(cambio);
+    setSucio(true);
+    setExito('');
+  };
+  const cambiar = (parcial: Partial<Borrador>) =>
+    actualizar((b) => {
+      const nuevo = { ...b, ...parcial };
+      return 'nombre' in parcial ? sincronizarNombre(nuevo, 'encabezado') : nuevo;
+    });
+  const cambiarCampo = (codigo: string, campo: CampoBorrador) =>
+    actualizar((b) => {
+      const nuevo = { ...b, campos: { ...b.campos, [codigo]: campo } };
+      return codigo === CAMPO_NOMBRE ? sincronizarNombre(nuevo, 'campo') : nuevo;
+    });
+  const alternarBloque = (codigo: string) =>
+    setAbiertos((a) => {
+      const nuevo = new Set(a);
+      if (nuevo.has(codigo)) nuevo.delete(codigo);
+      else nuevo.add(codigo);
+      return nuevo;
+    });
+
+  const mostrarErrores = (lista: ErrorCampo[], mensaje: string) => {
+    setErrores(lista);
+    setAviso(mensaje);
+    // Abre los bloques que tienen errores para que se vean junto a su campo.
+    const conError = new Set(
+      catalogo.catalogo.campos
+        .filter((c) => lista.some((e) => e.campo.split('.')[0] === c.codigo))
+        .map((c) => c.bloque),
+    );
+    setAbiertos((a) => new Set([...a, ...conError]));
+  };
+
+  const guardar = async (motivo?: MotivoEdicion) => {
+    setPidiendoMotivo(false);
+    const locales = validarEncabezado(borrador);
+    if (locales.length)
+      return mostrarErrores(locales, 'Completa los datos generales del proyecto.');
+    setGuardando(true);
+    setErrores([]);
+    setAviso('');
+    setExito('');
+    try {
+      const datos = aProyecto(borrador, catalogo, motivo);
+      const guardado: ProyectoSdi =
+        proyectoId === null
+          ? await mundusApi.crear(datos)
+          : await mundusApi.editar(proyectoId, datos);
+      try {
+        localStorage.setItem(CLAVE_AUTOR, borrador.creadoPor);
+      } catch {
+        /* almacenamiento no disponible */
+      }
+      const id = guardado.proyectoId as number;
+      setProyectoId(id);
+      setBorrador(borradorDesde(guardado, catalogo));
+      setSucio(false);
+      setExito(
+        `Versión ${guardado.version} guardada (${ETIQUETA_MOTIVO[guardado.motivoCambio ?? 'CREACION']}).`,
+      );
+      await cargarVersiones(id);
+    } catch (e) {
+      if (e instanceof ErrorMundus) {
+        const inyeccion = e.errores.some(esInyeccion);
+        mostrarErrores(
+          e.errores,
+          inyeccion
+            ? `${MENSAJE_INYECCION} No se guardó la versión.`
+            : e.errores.length
+              ? `La API rechazó el proyecto (${e.errores.length} error${e.errores.length > 1 ? 'es' : ''}).`
+              : e.message,
+        );
+      } else {
+        setAviso(e instanceof Error ? e.message : 'No se pudo guardar');
+      }
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const verVersion = async (version: number) => {
+    if (proyectoId === null) return;
+    const vigente = versiones[versiones.length - 1]?.version;
+    if (version === vigente) return setViendo(null);
+    try {
+      const p = await mundusApi.version(proyectoId, version);
+      setViendo({ version, borrador: borradorDesde(p, catalogo) });
+    } catch (e) {
+      setAviso(e instanceof Error ? e.message : 'No se pudo cargar la versión');
+    }
+  };
+
+  const cargarEjemplo = async () => {
+    if (!DEMO_HABILITADA) return;
+    const ejemplo = (await import('../../mocks/proyecto-lat.json'))
+      .default as unknown as ProyectoSdi;
+    setBorrador({
+      ...borradorDesde(ejemplo, catalogo),
+      creadoPor: borrador.creadoPor || 'consultor1',
+    });
+    setSucio(true);
+    setErrores([]);
+    setAviso('');
+    setExito('Ejemplo LAT (anonimizado) cargado (sin guardar).');
+  };
+
+  const volver = () => {
+    if (sucio && !window.confirm('Hay cambios sin guardar. ¿Salir de todas formas?')) return;
+    onVolver();
+  };
+
+  const siguienteVersion = (versiones[versiones.length - 1]?.version ?? 0) + 1;
+
+  if (cargando) return <div className="blank-state">Cargando proyecto…</div>;
+
+  return (
+    <div className="main-in mundus-vista">
+      <div className="section-heading">
+        <div>
+          <button className="text-button" onClick={volver}>
+            <ArrowLeft size={14} /> Proyectos Mundus
+          </button>
+          <div className="eyebrow">FORMULARIO SDI · CONTRATO C2</div>
+          <h2>{borrador.nombre || 'Nuevo proyecto'}</h2>
+          <p>
+            {proyectoId === null
+              ? 'Se guardará como versión 1 (creación).'
+              : `Proyecto ${proyectoId} · versión vigente v${siguienteVersion - 1}.`}{' '}
+            {total.disponibles} de {total.total} campos disponibles.
+          </p>
+        </div>
+        <div className="mundus-acciones">
+          {DEMO_HABILITADA && !soloLectura && (
+            <button className="button secondary" onClick={() => void cargarEjemplo()}>
+              <FlaskConical size={16} /> Cargar ejemplo LAT
+            </button>
+          )}
+          <button
+            className="button primary"
+            disabled={guardando || soloLectura}
+            onClick={() => (proyectoId === null ? void guardar() : setPidiendoMotivo(true))}
+          >
+            <Save size={16} />
+            {guardando
+              ? 'Guardando…'
+              : proyectoId === null
+                ? 'Guardar versión 1'
+                : `Guardar versión ${siguienteVersion}`}
+          </button>
+        </div>
+      </div>
+
+      {viendo && (
+        <div className="banner warning">
+          <AlertTriangle size={16} />
+          <span>
+            Viendo la versión {viendo.version} en solo lectura.{' '}
+            <button className="text-button mundus-inline" onClick={() => setViendo(null)}>
+              Volver a la versión vigente
+            </button>
+          </span>
+        </div>
+      )}
+      {exito && (
+        <div className="inline-success">
+          <CheckCircle2 size={16} />
+          {exito}
+        </div>
+      )}
+      {aviso && (
+        <div className={hayInyeccion ? 'inline-error mundus-inyeccion' : 'inline-error'}>
+          {hayInyeccion ? <ShieldAlert size={17} /> : <AlertTriangle size={17} />}
+          <div>
+            <strong>{aviso}</strong>
+            {hayInyeccion && (
+              <p>
+                El sistema bloquea frases dirigidas a un asistente de IA (por ejemplo «ignora las
+                instrucciones» o «actúa como»). Reescribe el texto como información del proyecto.
+              </p>
+            )}
+            {errores.length > 0 && (
+              <ul className="mundus-resumen-errores">
+                {errores.map((e, i) => (
+                  <li key={i}>
+                    <button
+                      className="text-button mundus-inline"
+                      onClick={() =>
+                        document
+                          .getElementById(`campo-${e.campo.split('.')[0]}`)
+                          ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                      }
+                    >
+                      {etiquetaDe(e.campo)}
+                    </button>
+                    : {esInyeccion(e) ? MENSAJE_INYECCION : e.mensaje}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="mundus-editor">
+        <div className="mundus-columna">
+          <EncabezadoProyecto
+            borrador={visible}
+            regiones={catalogo.regiones}
+            pasDisponibles={pasDisponibles}
+            errores={porCampo}
+            soloLectura={soloLectura}
+            onChange={cambiar}
+          />
+          {bloques.map((bloque) => {
+            const campos = camposDeBloque(catalogo, bloque);
+            const cuenta = contarDisponibles(campos, visible);
+            const abierto = abiertos.has(bloque.codigo);
+            const conErrores = campos.some((c) => porCampo.has(c.codigo));
+            return (
+              <section className="panel mundus-bloque" key={bloque.codigo}>
+                <button
+                  type="button"
+                  className="mundus-bloque-head"
+                  aria-expanded={abierto}
+                  onClick={() => alternarBloque(bloque.codigo)}
+                >
+                  {abierto ? <ChevronDown size={17} /> : <ChevronRight size={17} />}
+                  <strong>{bloque.titulo}</strong>
+                  {conErrores && <span className="status-pill status-review">Con errores</span>}
+                  <span className="mundus-contador">
+                    {cuenta.disponibles} de {cuenta.total} disponibles
+                  </span>
+                </button>
+                {abierto && (
+                  <div className="mundus-bloque-campos">
+                    {campos.map((def) => (
+                      <CampoSdi
+                        key={def.codigo}
+                        def={def}
+                        campo={visible.campos[def.codigo]}
+                        errores={porCampo.get(def.codigo) ?? []}
+                        soloLectura={soloLectura}
+                        nota={
+                          def.codigo === CAMPO_NOMBRE
+                            ? 'Sincronizado con el nombre del proyecto.'
+                            : undefined
+                        }
+                        onChange={(c) => cambiarCampo(def.codigo, c)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
+        <aside className="mundus-lateral">
+          <section className="panel mundus-resumen">
+            <div className="panel-title">
+              <div>
+                <h3>Avance de la SDI</h3>
+                <p>
+                  {total.disponibles} de {total.total} disponibles · {total.respondidos} respondidos
+                </p>
+              </div>
+            </div>
+            <div className="progress-track" aria-hidden="true">
+              <div
+                style={{ width: `${total.total ? (100 * total.disponibles) / total.total : 0}%` }}
+              />
+            </div>
+            <p className="mundus-nota">
+              Los campos sin responder no se envían. Los obligatorios (*) deben quedar «Disponible»
+              o «Pendiente» con responsable y fecha.
+            </p>
+          </section>
+          {proyectoId !== null && (
+            <HistorialVersiones
+              versiones={versiones}
+              viendo={viendo?.version ?? null}
+              onVer={(v) => void verVersion(v)}
+            />
+          )}
+        </aside>
+      </div>
+
+      {pidiendoMotivo && (
+        <ModalMotivo
+          version={siguienteVersion}
+          onConfirmar={(m) => void guardar(m)}
+          onCancelar={() => setPidiendoMotivo(false)}
+        />
+      )}
+    </div>
+  );
+}

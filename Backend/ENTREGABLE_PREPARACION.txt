@@ -1,0 +1,27 @@
+MUNDUS — BACKEND DE INGESTA Y PREPARACIÓN RAG SIN LLM
+=====================================================
+
+Incluye las funciones anteriores sin reemplazarlas: lectura del Excel SEA,
+93 PDF en PostgreSQL, API geográfica SEIA y visor HTML.
+
+MÓDULOS AGREGADOS
+- SeaTextoPreparador: limpieza Unicode y fragmentación determinista.
+- SeaPreparacionService: auditoría y persistencia por versión/página.
+- SeaPreparacionConsulta + Controller: API para consultar resultados.
+- SeaPreparacionLoteService: procesamiento asíncrono con historial.
+- SeaPreparacionConfig: ejecutor aislado.
+- SeaActualizacionProgramada: ejecución diaria/semanal de pipeline.
+- Migraciones aditivas en schema.sql, sin borrar datos existentes.
+- script de prueba PowerShell y pruebas unitarias del algoritmo.
+
+PRIMEROS PASOS
+1) Respaldar PostgreSQL (recomendado).
+2) Abrir el proyecto en IntelliJ (JDK compatible con Spring Boot 4).
+3) Iniciar la base y ejecutar PptestApplication.
+4) Ejecutar scripts/probar_preparacion.ps1 o comandos de PREPARACION_DATOS_RAG_SIN_LLM.md.
+
+IMPORTANTE
+- No se realiza OCR; páginas SIN_TEXTO quedan marcadas para revisión.
+- No se crean embeddings ni se consulta ningún LLM.
+- La aplicación completa aún debe probarse con Maven + PostgreSQL del usuario.
+- Frontend React/Vue y mapa interactivo se abordarán posteriormente.

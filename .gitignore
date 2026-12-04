@@ -1,0 +1,41 @@
+.env
+.env.*
+!.env.example
+**/node_modules/
+**/dist/
+**/target/
+**/*.tsbuildinfo
+**/.idea/
+.validation/
+**/__pycache__/
+**/*.pyc
+**/venv/
+**/.venv/
+
+# Resultados de ingesta, curación y OCR: se regeneran y no van al repo (ver README).
+output/
+
+# Configuración personal del editor.
+.vscode/
+
+# Archivos de asistentes de IA de los desarrolladores (DAS, sección 8).
+CLAUDE.md
+CLAUDE.local.md
+**/CLAUDE.md
+.claude/
+AGENTS.md
+GEMINI.md
+.gemini/
+.cursor/
+.cursorrules
+.windsurfrules
+.windsurf/
+.continue/
+.aider*
+.github/copilot-instructions.md
+.github/instructions/
+.github/prompts/
+*.prompt.md
+PROMPT*.md
+prompts/
+notas-personales/

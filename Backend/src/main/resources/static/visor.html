@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mundus | Visor de documentos SEA</title>
+  <style>
+    :root{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#172638;background:#f4f7fa;line-height:1.48}
+    *{box-sizing:border-box}
+    body{margin:0}
+    button,input,select{font:inherit}
+    button{cursor:pointer}
+    a{color:#155f93}
+    .top{padding:18px 28px;background:#0c3349;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+    .top small{display:block;color:#bcdbe6;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+    .top h1{font-size:1.28rem;margin:3px 0 0}
+    .top a{color:white}
+    .top nav{display:flex;align-items:center;gap:16px;font-size:.9rem}
+    .shell{max-width:1500px;margin:0 auto;padding:22px}
+    .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:15px}
+    .stat{background:#fff;border:1px solid #dbe5eb;border-radius:12px;padding:14px 16px}
+    .stat small{display:block;color:#586978}
+    .stat strong{display:block;font-size:1.55rem;line-height:1.4}
+    .notice{margin-bottom:15px;padding:11px 14px;border:1px solid #c4dbe9;background:#edf7fc;border-radius:10px;color:#164d6a;font-size:.91rem}
+    .error{border-color:#ecc5c5;background:#fff1f1;color:#8c2323}
+    .workspace{display:grid;grid-template-columns:minmax(255px,315px) minmax(0,1fr);gap:16px;align-items:start}
+    .panel{background:white;border:1px solid #dbe5eb;border-radius:13px;overflow:hidden;min-width:0}
+    .panel-head{padding:15px 17px;border-bottom:1px solid #e5ebef}
+    .panel-head h2{font-size:1rem;margin:0}
+    .panel-head p{font-size:.82rem;color:#657481;margin:5px 0 0}
+    .filters{padding:12px 15px;border-bottom:1px solid #e5ebef;display:grid;gap:9px}
+    .filters input,.filters select,.pager input{border:1px solid #bfccd5;border-radius:8px;padding:9px 10px;background:white;min-width:0;width:100%;color:#193044}
+    .list{max-height:690px;overflow-y:auto}
+    .doc-item{display:block;text-align:left;width:100%;background:white;border:0;border-bottom:1px solid #edf1f4;padding:13px 15px;color:#183046}
+    .doc-item:hover{background:#f4f9fc}
+    .doc-item.active{background:#e5f4fa;box-shadow:inset 3px 0 #1a718f}
+    .doc-title{font-size:.88rem;font-weight:600;line-height:1.36;overflow-wrap:anywhere}
+    .doc-meta{color:#627487;font-size:.75rem;margin-top:6px}
+    .empty-list{padding:20px;color:#647582;font-size:.88rem}
+    .detail-head{padding:19px 20px;border-bottom:1px solid #e4eaf0}
+    .detail-head h2{font-size:1.19rem;line-height:1.35;margin:0 0 11px}
+    .pill-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+    .pill{display:inline-block;font-size:.75rem;font-weight:650;background:#edf3f6;border-radius:99px;padding:5px 9px;color:#38556a}
+    .pill.warning{background:#fff3dd;color:#835500}
+    .pill.ok{background:#e4f5ec;color:#17653b}
+    .actions{display:flex;flex-wrap:wrap;gap:8px}
+    .btn{border:1px solid #a9bfcc;border-radius:8px;background:white;color:#17445f;padding:9px 12px;text-decoration:none;font-weight:600;font-size:.86rem}
+    .btn:hover{background:#f0f8fc}
+    .btn.primary{background:#185f7a;color:white;border-color:#185f7a}
+    .btn.primary:hover{background:#124f67}
+    .btn:disabled{cursor:not-allowed;opacity:.45}
+    .viewer{padding:16px 20px}
+    .pager{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:13px}
+    .pager .btn{padding:8px 10px}
+    .pager label{display:flex;gap:6px;align-items:center;color:#526b7a;font-size:.84rem}
+    .pager input{width:73px;text-align:center;padding:7px}
+    .pager .page-total{font-size:.84rem;color:#647382}
+    .columns{display:grid;grid-template-columns:1.1fr 1fr;gap:13px}
+    .reader-box,.json-box{min-width:0;border:1px solid #d9e4ea;border-radius:10px;overflow:hidden}
+    .box-top{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 13px;background:#f2f7fa;border-bottom:1px solid #d9e4ea;font-size:.82rem;font-weight:650}
+    .box-top small{font-weight:400;color:#607482}
+    .reader-content,.json-content{margin:0;padding:15px;height:490px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-family:Consolas,'Liberation Mono',monospace;font-size:.82rem;line-height:1.6}
+    .reader-content{color:#213343;font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:.93rem}
+    .json-content{background:#fafcfd;color:#23526b;white-space:pre}
+    .muted{color:#687b89}
+    .footnote{padding:0 20px 19px;font-size:.8rem;color:#627685}
+    .status{font-size:.83rem;color:#60788a}
+    @media(max-width:1100px){.workspace{grid-template-columns:260px minmax(0,1fr)}.columns{grid-template-columns:1fr}.reader-content,.json-content{height:320px}}
+    @media(max-width:720px){.shell{padding:12px}.top{padding:15px}.summary{gap:7px}.stat{padding:10px}.stat strong{font-size:1.22rem}.workspace{grid-template-columns:1fr}.list{max-height:245px}.detail-head,.viewer{padding:15px}.reader-content,.json-content{height:270px}.footnote{padding:0 15px 15px}}
+  </style>
+</head>
+<body>
+<header class="top">
+  <div><small>Mundus · Módulo de ingesta</small><h1>Visor de documentos SEA</h1></div>
+  <nav><a href="/">Volver a las pruebas</a><span>Sin LLM ni embeddings</span></nav>
+</header>
+<main class="shell">
+  <section class="summary" aria-label="Resumen del catálogo">
+    <div class="stat"><small>Documentos en catálogo</small><strong id="total">—</strong></div>
+    <div class="stat"><small>Guías</small><strong id="total-guias">—</strong></div>
+    <div class="stat"><small>Criterios</small><strong id="total-criterios">—</strong></div>
+  </section>
+  <div class="notice" id="mensaje" role="status">Cargando catálogo desde PostgreSQL...</div>
+  <div class="workspace">
+    <aside class="panel" aria-label="Catálogo de documentos">
+      <div class="panel-head"><h2>Catálogo SEA</h2><p>Selecciona un documento para visualizar el texto y su JSON.</p></div>
+      <div class="filters">
+        <input id="buscar" type="search" placeholder="Buscar por nombre o ID..." aria-label="Buscar documentos">
+        <select id="filtrar-tipo" aria-label="Filtrar por tipo">
+          <option value="TODOS">Guías y criterios</option><option value="GUIA">Solo guías</option><option value="CRITERIO">Solo criterios</option>
+        </select>
+        <button id="actualizar" class="btn" type="button">Actualizar listado</button>
+      </div>
+      <div id="lista" class="list"><div class="empty-list">Cargando documentos...</div></div>
+    </aside>
+    <section class="panel" aria-label="Documento seleccionado">
+      <div class="detail-head">
+        <h2 id="nombre">Selecciona un documento</h2>
+        <div class="pill-row" id="etiquetas"></div>
+        <div class="actions">
+          <a id="descargar-pdf" class="btn primary" href="#" hidden>Descargar PDF guardado</a>
+          <a id="fuente-oficial" class="btn" href="#" target="_blank" rel="noopener noreferrer" hidden>Abrir enlace oficial</a>
+          <button id="copiar-json" class="btn" type="button" disabled>Copiar JSON mostrado</button>
+        </div>
+      </div>
+      <div class="viewer">
+        <div class="pager">
+          <button id="anterior" class="btn" type="button" disabled>← Anterior</button>
+          <label for="numero-pagina">Página <input id="numero-pagina" type="number" value="1" min="1" disabled></label>
+          <span class="page-total" id="de-paginas">de —</span>
+          <button id="siguiente" class="btn" type="button" disabled>Siguiente →</button>
+          <span id="estado-pagina" class="status" aria-live="polite"></span>
+        </div>
+        <div class="columns">
+          <div class="reader-box">
+            <div class="box-top"><span>Texto extraído (PDFBox)</span><small id="chars-pagina">—</small></div>
+            <pre id="contenido-texto" class="reader-content">Aquí aparecerá el contenido de la página seleccionada.</pre>
+          </div>
+          <div class="json-box">
+            <div class="box-top"><span>JSON de metadatos y página</span><small>Solo lectura</small></div>
+            <pre id="contenido-json" class="json-content">Selecciona un documento para inspeccionar el JSON.</pre>
+          </div>
+        </div>
+      </div>
+      <div class="footnote">Este visor lee los datos almacenados en PostgreSQL a través del backend. Las páginas sin texto pueden contener imágenes, mapas, tablas o contenido escaneado: no implican necesariamente que la descarga haya fallado.</div>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const estado = { documentos: [], actual: null, version: null, pagina: 1, json: null, secuencia: 0 };
+  const api = '/api/guias';
+
+  async function obtenerJson(url) {
+    const respuesta = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!respuesta.ok) {
+      const cuerpo = await respuesta.text();
+      throw new Error(`HTTP ${respuesta.status}: ${cuerpo.slice(0, 160)}`);
+    }
+    return respuesta.json();
+  }
+
+  function informar(mensaje, error = false) {
+    $('mensaje').textContent = mensaje;
+    $('mensaje').classList.toggle('error', error);
+  }
+
+  function clave(d) { return `${d.tipo_documento}/${d.id_documento}`; }
+
+  function etiqueta(texto, clase) {
+    const elem = document.createElement('span');
+    elem.className = `pill${clase ? ' ' + clase : ''}`;
+    elem.textContent = texto;
+    $('etiquetas').append(elem);
+  }
+
+  function renderLista() {
+    const filtro = $('filtrar-tipo').value;
+    const texto = $('buscar').value.toLocaleLowerCase('es').trim();
+    const visibles = estado.documentos.filter(d => {
+      const coincideTipo = filtro === 'TODOS' || d.tipo_documento === filtro;
+      const contenido = `${d.datos?.nombre || ''} ${d.tipo_documento} ${d.id_documento}`.toLocaleLowerCase('es');
+      return coincideTipo && contenido.includes(texto);
+    });
+    const contenedor = $('lista');
+    contenedor.replaceChildren();
+    if (!visibles.length) {
+      const aviso = document.createElement('div');
+      aviso.className = 'empty-list';
+      aviso.textContent = 'No se encontraron documentos.';
+      contenedor.append(aviso);
+      return;
+    }
+    for (const d of visibles) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'doc-item' + (estado.actual && clave(d) === clave(estado.actual) ? ' active' : '');
+      const titulo = document.createElement('div');
+      titulo.className = 'doc-title';
+      titulo.textContent = d.datos?.nombre || 'Documento sin nombre';
+      const meta = document.createElement('div');
+      meta.className = 'doc-meta';
+      meta.textContent = `${d.tipo_documento === 'GUIA' ? 'Guía' : 'Criterio'} #${d.id_documento} · ${d.datos?.anio_publicacion ?? 'Sin año'}`;
+      b.append(titulo, meta);
+      b.addEventListener('click', () => seleccionar(d));
+      contenedor.append(b);
+    }
+  }
+
+  function actualizarControles() {
+    const total = estado.version?.paginas || 0;
+    $('anterior').disabled = !total || estado.pagina <= 1;
+    $('siguiente').disabled = !total || estado.pagina >= total;
+    $('numero-pagina').disabled = !total;
+    $('numero-pagina').max = String(total || 1);
+    $('numero-pagina').value = String(estado.pagina);
+    $('de-paginas').textContent = `de ${total || '—'}`;
+  }
+
+  async function seleccionar(documento) {
+    const token = ++estado.secuencia;
+    estado.actual = documento;
+    estado.version = null;
+    estado.json = null;
+    estado.pagina = 1;
+    $('nombre').textContent = documento.datos?.nombre || 'Documento sin nombre';
+    $('etiquetas').replaceChildren();
+    etiqueta(documento.tipo_documento === 'GUIA' ? 'Guía' : 'Criterio');
+    etiqueta(`ID ${documento.id_documento}`);
+    etiqueta(documento.datos?.vigencia || 'Sin vigencia');
+    $('descargar-pdf').hidden = true;
+    $('fuente-oficial').hidden = true;
+    $('copiar-json').disabled = true;
+    $('contenido-texto').textContent = 'Cargando versión almacenada...';
+    $('contenido-json').textContent = 'Cargando JSON...';
+    $('chars-pagina').textContent = '—';
+    $('estado-pagina').textContent = '';
+    actualizarControles();
+    renderLista();
+    const enlace = documento.datos?.enlaces?.documento_pdf;
+    if (enlace) {
+      try {
+        const url = new URL(enlace);
+        if (['https:', 'http:'].includes(url.protocol) && (url.hostname === 'sea.gob.cl' || url.hostname === 'www.sea.gob.cl')) {
+          $('fuente-oficial').href = enlace;
+          $('fuente-oficial').hidden = false;
+        }
+      } catch (_) { /* Enlace inválido en el índice */ }
+    }
+    try {
+      const version = await obtenerJson(`${api}/${documento.tipo_documento}/${documento.id_documento}/pdf`);
+      if (token !== estado.secuencia) return;
+      estado.version = version;
+      etiqueta(`${version.paginas} páginas`, 'ok');
+      if (version.paginas_sin_texto > 0) etiqueta(`${version.paginas_sin_texto} sin texto`, 'warning');
+      $('descargar-pdf').href = `${api}/${documento.tipo_documento}/${documento.id_documento}/pdf/original`;
+      $('descargar-pdf').hidden = false;
+      actualizarControles();
+      await mostrarPagina(1, token);
+    } catch (error) {
+      if (token !== estado.secuencia) return;
+      $('contenido-texto').textContent = `No se encontró una versión del PDF procesada. ${error.message}`;
+      $('contenido-json').textContent = JSON.stringify({ documento: documento.datos, error: error.message }, null, 2);
+      estado.json = { documento: documento.datos, error: error.message };
+      $('copiar-json').disabled = false;
+      informar(`No se pudo abrir el PDF del documento ${clave(documento)}.`, true);
+    }
+  }
+
+  async function mostrarPagina(numero, tokenEsperado = estado.secuencia) {
+    const version = estado.version;
+    if (!version || numero < 1 || numero > version.paginas) return;
+    estado.pagina = numero;
+    actualizarControles();
+    $('estado-pagina').textContent = 'Cargando...';
+    $('contenido-texto').textContent = 'Leyendo página desde PostgreSQL...';
+    try {
+      const paginas = await obtenerJson(`${api}/${estado.actual.tipo_documento}/${estado.actual.id_documento}/pdf/paginas?desde=${numero}&limite=1`);
+      if (tokenEsperado !== estado.secuencia || estado.pagina !== numero) return;
+      const pagina = paginas[0];
+      if (!pagina) throw new Error('El backend no devolvió la página solicitada.');
+      $('contenido-texto').textContent = pagina.tiene_texto ? pagina.texto : '[La extracción no obtuvo texto para esta página.]';
+      $('chars-pagina').textContent = `${pagina.caracteres ?? 0} caracteres`;
+      estado.json = { documento: estado.actual.datos, version_pdf: estado.version, pagina };
+      $('contenido-json').textContent = JSON.stringify(estado.json, null, 2);
+      $('contenido-texto').scrollTop = 0;
+      $('contenido-json').scrollTop = 0;
+      $('copiar-json').disabled = false;
+      $('estado-pagina').textContent = pagina.tiene_texto ? '' : 'Página sin texto';
+      informar(`Visualizando ${clave(estado.actual)} — página ${numero} de ${version.paginas}.`);
+    } catch (error) {
+      if (tokenEsperado !== estado.secuencia) return;
+      $('contenido-texto').textContent = `No se pudo obtener la página: ${error.message}`;
+      $('estado-pagina').textContent = 'Error al cargar página';
+    }
+  }
+
+  async function cargarCatalogo() {
+    informar('Cargando catálogo desde PostgreSQL...');
+    $('actualizar').disabled = true;
+    try {
+      const [documentos, resumen] = await Promise.all([
+        obtenerJson(`${api}?limite=500`),
+        obtenerJson(`${api}/resumen`)
+      ]);
+      estado.documentos = documentos;
+      $('total').textContent = resumen.total ?? documentos.length;
+      for (const tipo of ['GUIA', 'CRITERIO']) {
+        const item = (resumen.por_tipo || []).find(x => x.tipo === tipo);
+        $(tipo === 'GUIA' ? 'total-guias' : 'total-criterios').textContent = item?.cantidad ?? '0';
+      }
+      renderLista();
+      informar(`Catálogo cargado: ${documentos.length} registros. Selecciona uno para inspeccionar el PDF procesado.`);
+      if (!estado.actual && documentos.length) await seleccionar(documentos.find(d => d.tipo_documento === 'GUIA') || documentos[0]);
+    } catch (error) {
+      informar(`No fue posible cargar el catálogo: ${error.message}. Comprueba que Spring Boot y PostgreSQL estén activos.`, true);
+      $('lista').textContent = 'No se pudieron consultar los documentos.';
+    } finally {
+      $('actualizar').disabled = false;
+    }
+  }
+
+  $('buscar').addEventListener('input', renderLista);
+  $('filtrar-tipo').addEventListener('change', renderLista);
+  $('actualizar').addEventListener('click', cargarCatalogo);
+  $('anterior').addEventListener('click', () => mostrarPagina(estado.pagina - 1));
+  $('siguiente').addEventListener('click', () => mostrarPagina(estado.pagina + 1));
+  $('numero-pagina').addEventListener('change', () => {
+    if (!estado.version) return;
+    const n = Number($('numero-pagina').value);
+    if (Number.isInteger(n) && n >= 1 && n <= estado.version.paginas) mostrarPagina(n);
+    else actualizarControles();
+  });
+  $('copiar-json').addEventListener('click', async () => {
+    if (!estado.json) return;
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(estado.json, null, 2));
+      $('estado-pagina').textContent = 'JSON copiado';
+    } catch (_) {
+      $('estado-pagina').textContent = 'No se pudo copiar. Puedes seleccionar el JSON.';
+    }
+  });
+  cargarCatalogo();
+})();
+</script>
+</body>
+</html>

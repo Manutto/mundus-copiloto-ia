@@ -1,0 +1,475 @@
+/* Vista "Proyectos Mundus" (B03). Reutiliza .panel, .button, .segment-radio, .form-label,
+   .data-table, .pill y los avisos de styles.css; aquí solo va lo propio del formulario SDI,
+   con la misma paleta. */
+
+.mundus-acciones {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mundus-nombre-celda {
+  white-space: normal;
+  min-width: 260px;
+}
+.mundus-vista .section-heading > div:first-child {
+  min-width: 0;
+}
+.mundus-vista .section-heading h2 {
+  overflow-wrap: anywhere;
+}
+
+.mundus-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 19px;
+  align-items: start;
+}
+.mundus-columna,
+.mundus-lateral {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.mundus-lateral {
+  position: sticky;
+  top: 16px;
+}
+.mundus-resumen,
+.mundus-historial {
+  padding: 20px 22px;
+}
+.mundus-resumen .progress-track {
+  margin: 14px 0 12px;
+}
+.mundus-nota {
+  font-size: 11px;
+  color: #8b9ca1;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Encabezado */
+.mundus-encabezado {
+  padding: 20px 22px;
+}
+.mundus-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 18px;
+}
+.mundus-ancho {
+  grid-column: 1 / -1;
+}
+.mundus-grid label,
+.mundus-grid > div {
+  display: block;
+  min-width: 0;
+}
+.mundus-grid .form-label small {
+  font-weight: 500;
+  color: #8b9ca1;
+}
+.mundus-segment {
+  margin-bottom: 8px;
+}
+.mundus-vista input:not([type='checkbox']):not([type='radio']),
+.mundus-vista textarea {
+  width: 100%;
+  border: 1px solid #dce6e5;
+  border-radius: 7px;
+  background: #fff;
+  color: #3e5f69;
+  padding: 9px 10px;
+  font: inherit;
+  font-size: 12px;
+}
+.mundus-vista textarea {
+  resize: vertical;
+  min-height: 70px;
+  line-height: 1.5;
+}
+.mundus-vista input:focus-visible,
+.mundus-vista textarea:focus-visible,
+.mundus-vista button:focus-visible {
+  outline: 2px solid #8ebbb1;
+  outline-offset: 1px;
+}
+.mundus-vista input[readonly],
+.mundus-vista textarea[readonly] {
+  background: #f8faf9;
+}
+.mundus-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.mundus-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #dce6e5;
+  background: #fff;
+  color: #5d7a82;
+  border-radius: 20px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.mundus-chip.selected {
+  background: #e6f5f1;
+  border-color: #b9ddd3;
+  color: #187e6d;
+}
+.mundus-chip button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  display: inline-flex;
+  padding: 0;
+}
+.mundus-chip-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.mundus-chip-input input {
+  width: 160px !important;
+  border-radius: 20px !important;
+  padding: 5px 10px !important;
+}
+.mundus-chip-input button {
+  border: 1px solid #cbdcda;
+  background: #fff;
+  color: #28635a;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.mundus-check {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #4d6e77;
+  border: 1px solid #e4ebeb;
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+/* Bloques plegables */
+.mundus-bloque-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  background: #fff;
+  padding: 16px 20px;
+  text-align: left;
+  color: #22414d;
+  font-size: 14px;
+}
+.mundus-bloque-head:hover {
+  background: #f8faf9;
+}
+.mundus-contador {
+  margin-left: auto;
+  font-size: 11px;
+  color: #6c8789;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mundus-bloque-campos {
+  border-top: 1px solid #eaf0f0;
+}
+
+/* Campo */
+.mundus-campo {
+  padding: 16px 20px;
+  border-top: 1px solid #f0f4f4;
+}
+.mundus-campo:first-child {
+  border-top: 0;
+}
+.mundus-campo.con-error {
+  background: #fffafa;
+  box-shadow: inset 3px 0 0 #e0928b;
+}
+.mundus-campo-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.mundus-campo-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: #2a4a55;
+}
+.mundus-obligatorio {
+  color: #b5524a;
+  margin-left: 3px;
+}
+.mundus-seccion {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 10px;
+  color: #28977c;
+  font-weight: 800;
+}
+.mundus-estado {
+  display: flex;
+  background: #f2f6f5;
+  padding: 3px;
+  border-radius: 8px;
+  gap: 2px;
+}
+.mundus-estado button {
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+  font-size: 11px;
+  padding: 6px 10px;
+  color: #7e9699;
+  font-weight: 700;
+}
+.mundus-estado button.selected {
+  background: #fff;
+  box-shadow: 0 2px 5px #1a40351a;
+}
+.mundus-estado .estado-disponible.selected {
+  color: #1c7960;
+}
+.mundus-estado .estado-pendiente.selected {
+  color: #ab7b39;
+}
+.mundus-estado .estado-no_aplica.selected {
+  color: #5d7a82;
+}
+.mundus-descripcion {
+  font-size: 11px;
+  color: #6c8789;
+  line-height: 1.55;
+  margin: 6px 0 4px;
+}
+.mundus-ayuda {
+  display: flex;
+  gap: 6px;
+  align-items: start;
+  font-size: 11px;
+  color: #826137;
+  background: #fff8eb;
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin: 6px 0;
+  line-height: 1.45;
+}
+.mundus-ayuda svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.mundus-nota-campo {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 11px;
+  color: #1c7960;
+  margin: 6px 0;
+}
+.mundus-valor,
+.mundus-pendiente,
+.mundus-observacion {
+  margin-top: 10px;
+}
+.mundus-con-unidad {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #6c8789;
+  font-size: 12px;
+  font-weight: 700;
+}
+.mundus-pendiente {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px;
+  gap: 10px;
+}
+.mundus-pendiente span,
+.mundus-observacion span {
+  display: block;
+  font-size: 10px;
+  color: #8b9ca1;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.mundus-observacion {
+  display: block;
+}
+.mundus-largo {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  color: #93a5a9;
+}
+.mundus-largo.corto {
+  color: #ab7b39;
+}
+.mundus-error {
+  display: flex;
+  gap: 5px;
+  align-items: start;
+  color: #a33d35;
+  font-size: 11px;
+  font-weight: 700;
+  margin: 8px 0 0;
+}
+.mundus-error svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* Avisos */
+.mundus-inyeccion p {
+  margin: 4px 0 0;
+}
+.mundus-resumen-errores {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.mundus-inline {
+  display: inline;
+  padding: 0;
+  font-size: inherit;
+  text-decoration: underline;
+}
+
+/* Historial */
+.mundus-versiones {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.mundus-versiones li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #eaf0f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.mundus-versiones li.viendo {
+  border-color: #8ebbb1;
+  background: #f3faf7;
+}
+.mundus-versiones li > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.mundus-versiones strong {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  color: #22414d;
+}
+.mundus-versiones span {
+  font-size: 11px;
+  color: #4d6e77;
+}
+.mundus-versiones small {
+  font-size: 10px;
+  color: #93a5a9;
+}
+
+/* Modal de motivo */
+.mundus-modal-fondo {
+  position: fixed;
+  inset: 0;
+  background: #10292f66;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 50;
+}
+.mundus-modal {
+  width: min(480px, 100%);
+  padding: 22px 24px;
+}
+.mundus-modal h3 {
+  margin: 0 0 6px;
+  color: #22414d;
+}
+.mundus-modal > p {
+  margin: 0 0 14px;
+  font-size: 12px;
+  color: #6c8789;
+}
+.mundus-modal fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.mundus-motivo {
+  display: flex;
+  gap: 10px;
+  align-items: start;
+  border: 1px solid #e4ebeb;
+  border-radius: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.mundus-motivo.selected {
+  border-color: #8ebbb1;
+  background: #f3faf7;
+}
+.mundus-motivo span {
+  display: grid;
+  gap: 2px;
+}
+.mundus-motivo strong {
+  font-size: 12px;
+  color: #22414d;
+}
+.mundus-motivo small {
+  font-size: 11px;
+  color: #8b9ca1;
+}
+.mundus-modal-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+@media (max-width: 1050px) {
+  .mundus-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mundus-lateral {
+    position: static;
+  }
+}
+@media (max-width: 640px) {
+  .mundus-grid,
+  .mundus-pendiente {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mundus-campo,
+  .mundus-bloque-head,
+  .mundus-encabezado {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

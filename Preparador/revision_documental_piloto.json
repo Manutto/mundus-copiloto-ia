@@ -1,0 +1,157 @@
+{
+  "schema_version": "mundus-revision-documental-v1",
+  "paquete_origen": "1395671cd001dbddd854ddfbe127cd531ccfa852e72f739465157b9301bd414b",
+  "responsable_lectura": "Codex: lectura documental asistida; pendiente de revisión técnica humana",
+  "proyectos": {
+    "2132014586": "AMPLIACION_CLINICA",
+    "199362": "EDIFICIO",
+    "2162942393": "INFRAESTRUCTURA_HOSPITALARIA",
+    "3061": "INSTRUMENTO_PLANIFICACION_TERRITORIAL",
+    "2594": "AMPLIACION_REMODELACION_EDIFICIOS",
+    "985528": "PROYECTO_INMOBILIARIO",
+    "2130931412": "REPOSICION_HOSPITALARIA"
+  },
+  "caracteristicas_documentales": [
+    {
+      "expediente_id": "2162942393",
+      "fragmento_id": "5c36aef6ebbfbd72d44cca5e3c8be369d71b233b4a52bda181565bd01dee7ec3",
+      "contraste_visual": true,
+      "datos": {"capacidad_camas": 214, "pabellones_quirurgicos": 7, "niveles_subterraneos": 2, "niveles_superiores": 4, "piso_mecanico_adicional": true, "duracion_construccion_anios": 6},
+      "alcance": "Descripción de la RCA; no certifica obra ejecutada ni capacidad actual"
+    }
+  ],
+  "requisitos_revisados": [
+    {"id": "pas132-requisito-ambiental", "guia_pas_id": 6, "seccion_id": "seccion-2", "literal": "INTRODUCCION", "naturaleza_documental": "REQUISITO_AMBIENTAL_GENERAL", "interpretacion": "Protección y conservación del patrimonio arqueológico descrito en la guía.", "condicion_de_uso": "Determinar previamente la aplicabilidad; no convertir el requisito en una afirmación sobre cualquier obra de Providencia."},
+    {"id": "pas132-aplicacion", "guia_pas_id": 6, "seccion_id": "seccion-3", "literal": "INTRODUCCION", "naturaleza_documental": "ALCANCE_Y_CONCEPTOS", "interpretacion": "La guía relaciona el permiso con excavaciones en sitios arqueológicos, antropológicos o paleontológicos; no lo asocia exclusivamente a un tipo de proyecto.", "condicion_de_uso": "Conservar los conceptos, notas y alcance de las páginas 11–12. La localización comunal por sí sola no establece aplicabilidad."},
+    {"id": "pas140-requisito-ambiental", "guia_pas_id": 15, "seccion_id": "seccion-2", "literal": "INTRODUCCION", "naturaleza_documental": "REQUISITO_AMBIENTAL_GENERAL", "interpretacion": "Condiciones de saneamiento y seguridad para evitar riesgo sanitario, conforme al apartado literal de la guía.", "condicion_de_uso": "Consultar también el alcance del permiso y contenidos ambientales del capítulo 6.1."},
+    {"id": "pas140-planos", "guia_pas_id": 15, "seccion_id": "seccion-4", "literal": "a.1", "naturaleza_documental": "CONTENIDOS_TECNICOS_CON_RECOMENDACIONES", "interpretacion": "Descripción y planos del sitio. El literal combina antecedentes y recomendaciones; no clasificar todo el bloque como obligación universal.", "condicion_de_uso": "Leer el encabezado a) Generales y el capítulo completo; conservar las recomendaciones y condiciones de cada instalación."}
+  ],
+  "revisiones": [
+    {
+      "id": "neuro-pas132",
+      "expediente_id": "2162942393",
+      "articulo": "132",
+      "reglamento": "DS 40/2012",
+      "reglamento_evidencia": "RCA: encabezado 7.1.1 y referencia al DS 40/2012 en antecedentes generales; no equivalencia con DS 95",
+      "aplicabilidad": "APLICABLE_SEGUN_DOCUMENTO",
+      "presentacion": "ANTECEDENTES_PRESENTADOS",
+      "pronunciamiento": "CON_OBSERVACIONES",
+      "certificacion_ambiental": "CONDICIONES_Y_TENSION_DOCUMENTAL",
+      "otorgamiento_sectorial": "NO_ACREDITADO_EN_FUENTES_REVISADAS",
+      "fecha_acto": "2026-06-12",
+      "fecha_pronunciamiento_referido": "2026-05-15",
+      "fase": ["CONSTRUCCION"],
+      "parte_obra": "Movimientos de tierra: escarpe y excavaciones",
+      "conclusion": "La RCA incorpora el PAS 132. Su declaración general de cumplimiento debe leerse junto con las observaciones del CMN y las condiciones de caracterización y rescate pendientes. No se acredita una autorización sectorial de rescate.",
+      "condiciones": "Completar caracterización arqueológica tras demolición, presentar los antecedentes y resultados al CMN durante la tramitación sectorial y entregar nueva carta de institución depositaria. Conservar íntegro el contexto de la página 61.",
+      "alertas": ["DECLARACION_GENERAL_Y_OBSERVACIONES_ESPECIFICAS", "NO_SIMPLIFICAR_A_OTORGADO"],
+      "evidencias": [
+        {"fragmento_id": "bddf9ae68a28a5fc7361cfba7c6b74a4f178286d1609cfbbb0beed42211e6f6c", "papel": "REGLAMENTO_CITADO", "contraste_visual": true},
+        {"fragmento_id": "9e5a9f5e3efe195d8a15e81f2ef63b6ea0e9244dfc26e64fef64bf33d86a054d", "papel": "DECLARACION_GENERAL_RCA", "contraste_visual": true},
+        {"fragmento_id": "0187113765dfc16ec002e85064e8997512ea3c8d7d9bf289f1b1892879c32938", "papel": "APLICABILIDAD_Y_OBRA", "contraste_visual": true},
+        {"fragmento_id": "243f3f4e969718a0b130541ee15fe8e1d9f4fb32202f2816809e1e9760e95a7a", "papel": "OBSERVACIONES_CMN", "contraste_visual": true},
+        {"fragmento_id": "0c1b2038b6250e11a6b24c6a75a3f505ad273a41b03fd8744dcb28c3f8909092", "papel": "CONTINUACION_CONDICIONES", "contraste_visual": true},
+        {"fragmento_id": "f3c9bf04cd259bc7842872234f8eaa6b6f15f678d966a67b76ab7a8e59c056a7", "papel": "CONDICION_EXPRESA_SEA", "contraste_visual": true}
+      ]
+    },
+    {
+      "id": "neuro-pas140", "expediente_id": "2162942393", "articulo": "140", "reglamento": "DS 40/2012",
+      "aplicabilidad": "APLICABLE_SEGUN_DOCUMENTO", "presentacion": "ANTECEDENTES_PRESENTADOS", "pronunciamiento": "CONFORME_ANTECEDENTES",
+      "certificacion_ambiental": "CUMPLIMIENTO_DECLARADO_RCA", "otorgamiento_sectorial": "NO_ACREDITADO_EN_FUENTES_REVISADAS",
+      "fecha_acto": "2026-06-12", "fecha_pronunciamiento_referido": "2026-05-08", "fase": ["CONSTRUCCION", "OPERACION"],
+      "parte_obra": "Sitios de acopio de residuos domiciliarios y no peligrosos en faenas y edificio hospitalario",
+      "conclusion": "PAS 140 incorporado a la RCA y pronunciamiento conforme de Salud respecto de antecedentes técnicos y formales. No equivale a demostrar el acto sectorial final.",
+      "condiciones": "Conservar las condiciones de saneamiento, seguridad y manejo de residuos descritas en el apartado 7.1.2 completo.", "alertas": [],
+      "evidencias": [
+        {"fragmento_id": "9e5a9f5e3efe195d8a15e81f2ef63b6ea0e9244dfc26e64fef64bf33d86a054d", "papel": "DECLARACION_GENERAL_RCA", "contraste_visual": true},
+        {"fragmento_id": "2130e8529399ee638d3cefd497ffc81ae55c562a96d5918b7cfede8ee426c971", "papel": "APLICABILIDAD_Y_OBRA", "contraste_visual": false},
+        {"fragmento_id": "85a268e90de8910dc5f3399910752759b28f7eb01a701429f75b1d0b727b51bc", "papel": "PRONUNCIAMIENTO_REFERIDO", "contraste_visual": true}
+      ]
+    },
+    {
+      "id": "neuro-pas142", "expediente_id": "2162942393", "articulo": "142", "reglamento": "DS 40/2012",
+      "aplicabilidad": "APLICABLE_SEGUN_DOCUMENTO", "presentacion": "ANTECEDENTES_PRESENTADOS", "pronunciamiento": "CONFORME_ANTECEDENTES",
+      "certificacion_ambiental": "CUMPLIMIENTO_DECLARADO_RCA", "otorgamiento_sectorial": "NO_ACREDITADO_EN_FUENTES_REVISADAS",
+      "fecha_acto": "2026-06-12", "fecha_pronunciamiento_referido": "2026-05-08", "fase": ["CONSTRUCCION", "OPERACION"],
+      "parte_obra": "Bodegas de almacenamiento temporal de residuos peligrosos",
+      "conclusion": "La RCA incorpora el artículo 142 y refiere conformidad de Salud a sus antecedentes. El título del apartado reproduce una descripción que requiere contraste normativo; se conserva sin corregir la fuente.",
+      "condiciones": "Revisar bodegas, separación, contención y condiciones de almacenamiento del apartado 7.1.3. No usar la guía PAS 140 como sustituto de una guía PAS 142.",
+      "alertas": ["TITULO_FUENTE_REQUIERE_CONTRASTE_NORMATIVO", "GUIA_PAS142_NO_DISPONIBLE_EN_CATALOGO"],
+      "evidencias": [
+        {"fragmento_id": "9e5a9f5e3efe195d8a15e81f2ef63b6ea0e9244dfc26e64fef64bf33d86a054d", "papel": "DECLARACION_GENERAL_RCA", "contraste_visual": true},
+        {"fragmento_id": "e2fa500a085c13d0e50df03493bdf7b70ccafef1f7f0bfb67edd3b3822b46fe1", "papel": "APLICABILIDAD_Y_OBRA", "contraste_visual": true},
+        {"fragmento_id": "f4a7c8ac9791a827cb09a8ab5b9519e33afdf4f76635519bba9b0509a5d621bd", "papel": "PRONUNCIAMIENTO_REFERIDO", "contraste_visual": true}
+      ]
+    },
+    {
+      "id": "clinica-pas140", "expediente_id": "2132014586", "articulo": "140", "reglamento": "DS 40/2012",
+      "aplicabilidad": "APLICABLE_SEGUN_DOCUMENTO", "presentacion": "ANTECEDENTES_PRESENTADOS", "pronunciamiento": "CONFORME_ANTECEDENTES",
+      "certificacion_ambiental": "NO_ACREDITADA_POR_ICE", "otorgamiento_sectorial": "NO_ACREDITADO_EN_FUENTES_REVISADAS",
+      "fecha_acto": "2018-05-25", "fecha_pronunciamiento_referido": "2018-05-03", "fase": ["CONSTRUCCION", "OPERACION"],
+      "parte_obra": "Instalaciones de faenas y edificio E",
+      "conclusion": "El ICE refiere conformidad de Salud sobre antecedentes PAS 140, mientras recomienda rechazar la DIA por otra materia. La ficha conserva el estado Desistido. No convertir la conformidad parcial en aprobación del proyecto.",
+      "condiciones": "El propio ICE indica presentar el proyecto de ingeniería para evaluación y aprobación sectorial sanitaria.",
+      "alertas": ["ICE_RECOMIENDA_RECHAZAR", "PROYECTO_DESISTIDO_SEGUN_FICHA", "NO_SIMPLIFICAR_A_OTORGADO"],
+      "evidencias": [
+        {"fragmento_id": "da2599c8259faf87b688c0396e97d069366aef876c1f231b05910e86ad791737", "papel": "APLICABILIDAD_PRONUNCIAMIENTO_CONDICIONES", "contraste_visual": true},
+        {"fragmento_id": "4088dcee5903725c9c9f9b7e5a144906aae9a663013a00045b6a41df9a120c78", "papel": "RECOMENDACION_RECHAZO_ICE", "contraste_visual": true}
+      ]
+    },
+    {
+      "id": "clinica-pas142", "expediente_id": "2132014586", "articulo": "142", "reglamento": "DS 40/2012",
+      "aplicabilidad": "APLICABLE_SEGUN_DOCUMENTO", "presentacion": "ANTECEDENTES_PRESENTADOS", "pronunciamiento": "CONFORME_ANTECEDENTES",
+      "certificacion_ambiental": "NO_ACREDITADA_POR_ICE", "otorgamiento_sectorial": "NO_ACREDITADO_EN_FUENTES_REVISADAS",
+      "fecha_acto": "2018-05-25", "fecha_pronunciamiento_referido": "2018-05-03", "fase": ["CONSTRUCCION", "OPERACION"],
+      "parte_obra": "Instalaciones de faenas y edificio E",
+      "conclusion": "El ICE refiere antecedentes conformes del PAS 142, sin acreditar otorgamiento sectorial. La recomendación final del ICE es rechazar la DIA y la ficha está Desistido.",
+      "condiciones": "El ICE conserva exigencias constructivas para proteger los residuos almacenados y adecuación a carga de combustible.",
+      "alertas": ["ICE_RECOMIENDA_RECHAZAR", "PROYECTO_DESISTIDO_SEGUN_FICHA", "GUIA_PAS142_NO_DISPONIBLE_EN_CATALOGO"],
+      "evidencias": [
+        {"fragmento_id": "6553d48ee742038499ced4eeda6e860cabafe7ff30e18e66aa5738f489de8f40", "papel": "APLICABILIDAD_PRONUNCIAMIENTO_CONDICIONES", "contraste_visual": true},
+        {"fragmento_id": "4088dcee5903725c9c9f9b7e5a144906aae9a663013a00045b6a41df9a120c78", "papel": "RECOMENDACION_RECHAZO_ICE", "contraste_visual": true}
+      ]
+    },
+    {
+      "id": "clinica-pas156", "expediente_id": "2132014586", "articulo": "156", "reglamento": "NO_IDENTIFICADO",
+      "aplicabilidad": "NO_DETERMINADA", "presentacion": "ANEXO_PRESENTADO", "pronunciamiento": "NO_REVISADO",
+      "certificacion_ambiental": "NO_REVISADA", "otorgamiento_sectorial": "NO_ACREDITADO_EN_FUENTES_REVISADAS",
+      "fecha_acto": null, "fecha_pronunciamiento_referido": null, "fase": [], "parte_obra": null,
+      "conclusion": "Existe un anexo titulado PAS 156 del proyecto. Su presencia demuestra un antecedente presentado, sin determinar aplicabilidad final ni aprobación. La edición normativa y evolución de las obras siguen pendientes.",
+      "condiciones": "Contrastar las versiones posteriores de las obras y pronunciamientos antes de afirmar que se utilizó u otorgó el permiso.",
+      "alertas": ["SOLO_PRESENTACION_DE_ANEXO", "REGIMEN_PENDIENTE"],
+      "evidencias": [
+        {"fragmento_id": "6ccd114a59634f50df82be37b1f5c6451514809e4e241f725033f70c6a601f77", "papel": "TITULO_ANEXO", "contraste_visual": false},
+        {"fragmento_id": "bc4a11da293f1a7a32761bbd296fa8edc12beaefe6d296a40470005fd73e8fab", "papel": "IDENTIDAD_PROYECTO", "contraste_visual": false}
+      ]
+    },
+    {
+      "id": "tvn-sin-pas", "expediente_id": "2594", "articulo": null, "reglamento": "DS 30/1997",
+      "aplicabilidad": "NO_REQUIERE_PAS_SEGUN_RCA", "presentacion": "NO_REVISADA", "pronunciamiento": "NO_REVISADO",
+      "certificacion_ambiental": "NO_REQUIERE_PAS_SEGUN_RCA", "otorgamiento_sectorial": "NO_APLICA_AL_ALCANCE_PAS_DECLARADO",
+      "fecha_acto": "2000-06-01", "fecha_pronunciamiento_referido": null, "fase": [], "parte_obra": null,
+      "conclusion": "El resuelvo 3 de la RCA certifica que este proyecto no requiere los PAS del título VII del reglamento histórico. No significa que no requiera permisos municipales u otras autorizaciones.",
+      "condiciones": "Conclusión limitada a este proyecto, alcance de su RCA y régimen histórico; no transferir a obras nuevas por semejanza de ubicación o nombre.",
+      "alertas": ["ALCANCE_SOLO_PAS_HISTORICOS", "NO_EQUIVALER_A_SIN_PERMISOS"],
+      "evidencias": [
+        {"fragmento_id": "50c06d10001a5c7c1336c0109a504218d04789b213c573de2ea14e24cc96f86c", "papel": "RESUELVO_EXPRESO_NO_REQUIERE", "contraste_visual": true},
+        {"fragmento_id": "b43a1854c269a979a3bb2e2d8f33a26376160198a2deaea75e54bc8d69122157", "papel": "REGLAMENTO_HISTORICO", "contraste_visual": false},
+        {"fragmento_id": "5f0a9c32838c7a6514937851608435eebdd9aaff2b2e805c763d6c343395e289", "papel": "FECHA_ACTO", "contraste_visual": false}
+      ]
+    },
+    {
+      "id": "prms-sin-pas", "expediente_id": "3061", "articulo": null, "reglamento": "DS 30/1997",
+      "aplicabilidad": "NO_REQUIERE_PAS_SEGUN_RCA", "presentacion": "NO_REVISADA", "pronunciamiento": "NO_REVISADO",
+      "certificacion_ambiental": "NO_REQUIERE_PAS_SEGUN_RCA", "otorgamiento_sectorial": "NO_APLICA_AL_ALCANCE_PAS_DECLARADO",
+      "fecha_acto": "2000-09-21", "fecha_pronunciamiento_referido": null, "fase": [], "parte_obra": null,
+      "conclusion": "El resuelvo 2 de la RCA certifica que la modificación del PRMS no requiere los PAS históricos indicados. Es un instrumento de planificación, no una obra física comparable a una plaza.",
+      "condiciones": "No trasladar el resultado a obras futuras reguladas por el instrumento ni a permisos ajenos al alcance PAS de esta resolución.",
+      "alertas": ["INSTRUMENTO_PLANIFICACION_NO_OBRA_FISICA", "ALCANCE_SOLO_PAS_HISTORICOS"],
+      "evidencias": [
+        {"fragmento_id": "3061e7880d849a8e01e958828d41b30a64505babcbedff4896580aac7dafd798", "papel": "RESUELVO_EXPRESO_NO_REQUIERE", "contraste_visual": true},
+        {"fragmento_id": "f39e95e1e4322e207c29d0925c345e4a30b4fdd690985429c804d82345562c64", "papel": "REGLAMENTO_HISTORICO", "contraste_visual": false},
+        {"fragmento_id": "14824a64c551589cae01f3e776b49a22d2ca9f9bcd6b6877809e30071c9d798d", "papel": "FECHA_ACTO", "contraste_visual": false},
+        {"fragmento_id": "6d82e97e23466d6919bb867b810a366ebe7197a274e5f933f999235bc5dc6e75", "papel": "SIN_OBRAS_FISICAS", "contraste_visual": false}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+# Estado del proyecto
+
+Última actualización: 2026-12-04 · Sprint hacia E3 (2026-12-18). Las reglas técnicas están en `docs/DAS.md` y la forma de trabajo en `docs/CONTRIBUIR.md`.
+
+## Ahora (Integrante 1)
+- [x] Día 1: contratos C1–C4 publicados en `docs/contratos/` con ejemplos validados (2026-11-28).
+- [x] Días 2–3: backend del proyecto versionado (B03) y `SanitizadorEntrada` (B04), 2026-11-28.
+- [x] Días 3–5: formulario SDI en React (B03), 2026-11-29. Evidencia: 7 capturas en el navegador para el informe.
+- [ ] Siguiente: avisar a I6 que puede reutilizar `services/mundus.ts` (ErrorMundus conserva `errores`) y `types/mundus.ts`.
+- [x] `.gitattributes` con `eol=lf` en la raíz (2026-12-04): `npm run format:check` ya no falla en Windows por CRLF.
+- [ ] Siguiente (I1): DAS (`docs/DAS.md`) y pipeline de CI por etapas: `docs/das` → versión de Python → `ci-calidad` → `ci-agentops` → `ci-seguridad` → `ci-imagen-sonar`. El ruleset de `main` se activa cuando `main` esté en verde.
+- [ ] Opcional E2: `GET /api/mundus/metricas/rechazos` (conteo por patrón) para la demo de inyección bloqueada.
+
+## Backlog (resumen)
+| ID | Ítem | Dueño | Meta | Estado |
+| --- | --- | --- | --- | --- |
+| B01 | Ingesta de 93 guías SEA en fragmentos | Equipo | Previo | Hecho |
+| B02 | Buscador de proyectos SEIA | Equipo | Previo | Hecho |
+| B03 | Formulario SDI + persistencia y versionado | I1 | E2 | Hecho |
+| B04 | Sanitización de entrada / prompt injection | I1 | E2 | Hecho (backend; I4 puede reutilizar los patrones en sus guardrails) |
+| B05 | Corpus de DdP de igual tipología (≥ 10) | I2 | E2 | Pendiente |
+| B06 | pgvector + indexado e5 | I3 | E2 | Hecho (con pendientes, ver Bloqueos) |
+| B07 | `/rag/buscar` con filtros | I3 | E2 | Pendiente |
+| B08 | Asistente LLM con salida estructurada + respaldo | I4 | E2 | Pendiente |
+| B09 | Guardrails de salida | I4 | E2 | Pendiente |
+| B10 | Orquestación + costos | I5 | E2 | Pendiente |
+| B11 | Exportación Word | I5 | E2 | Pendiente |
+| B12 | Excel de faltantes | I5 | E2 | Pendiente |
+| B13 | Vista del pre-informe | I6 | E2 | Pendiente |
+| B14 | Evaluación de modelos y recall@k | I6 | E2 | Pendiente |
+| B15 | Importar SDI .xlsx | I1 | E3 | Pendiente |
+| B16 | Autenticación básica | I1 | E3 | Pendiente |
+| B17 | Búsqueda híbrida RRF | I3 | E3 | Pendiente |
+| B18 | Corpus completo + actualización programada (n8n) | I2 | E3 | Pendiente |
+| B19 | Agente / MCP `buscar_normativa` | I4 | E3 | Pendiente |
+| B20 | Regenerar sección y diff de versiones | I5 | E3 | Pendiente |
+| B21 | Tablero de métricas | I6 | E3 | Pendiente |
+| B22 | Casos borde | I6 | E3 | Pendiente |
+
+## Hecho recientemente
+- 2026-12-04 (I1): repo `Manutto/mundus-copiloto-ia` (público) con el código del Módulo I: B03, B04 y B06 (pgvector y RAG de I3) juntos; `schema.sql` conserva las tablas `mundus_*` y las RAG sin cambios. Sin datos del cliente y con el ejemplo LAT anonimizado (D23). `.gitattributes`, `.env.example` sin contraseña y `docs/CONTRIBUIR.md`. 120 pruebas backend en verde (1 omitida previa), `validar_ejemplos.py`, typecheck y build OK.
+- 2026-11-29 (I1, B03): vista "Proyectos Mundus": lista, formulario SDI dibujado desde el catálogo (bloques plegables, contadores, PAS), POST v1 / PUT con motivo, errores 422 por campo e inyección, historial con "Ver" en solo lectura. El catálogo incluye las 16 regiones. typecheck y build OK; 119 pruebas backend en verde; /app/ y /api/mundus/sdi/catalogo verificados vía Nginx. Demo en Docker: `VITE_DEMO=true` en `.env` muestra "Cargar ejemplo LAT".
+- 2026-11-29 (I1, evidencia B03/B04): prueba manual del backend levantado con Docker. Resultado: v1 `CREACION`, v2 `ANTECEDENTES_FALTANTES` en el historial, y una inyección rechazada con 422 (patrón `IGNORAR_INSTRUCCIONES`).
+- 2026-11-28 (I1, B03+B04): API `/api/mundus/proyectos` (POST v1 CREACION, PUT v n+1 con motivo, GET, versiones) y `GET /api/mundus/sdi/catalogo`; tablas `mundus_proyecto`, `mundus_proyecto_version` (RULE de solo inserción) y `mundus_rechazo_entrada`; `ValidadorProyectoSdi`, `RegionesChile`, `SanitizadorEntrada`. 112 pruebas en verde (1 omitida previa). Decisiones D20–D21.
+- 2026-11-28 (I1, B03): `estructura_ddp.json` (C1 v1.1: 71 subsecciones, `codigoEia`/`tituloEia`, 26 mvp), `catalogo_sdi.json` (79 campos), `CatalogoSdiTests` (6 pruebas en verde), ejemplos C1–C4 y `validar_ejemplos.py`. Rutas `/api/mundus/` en el plan. C2 con `regiones`/`comunas` como listas; el ejemplo LAT está en una sola comuna del Biobío. Decisiones D14–D19.
+- 2026-11-28: plan de trabajo E2–E3 y documentación del proyecto en `docs/`.
+
+## Bloqueos / pendiente con otros
+- Confirmar la fecha real de E2 con el profesor.
+- Confirmar quién toma I2–I6 (Manuel Orellana tomaría I3, base vectorial).
+- I2, I3, I4, I5, I6: revisar los contratos C1–C4 y el catálogo SDI. Cambios que los afectan: rutas `/api/mundus/` (I5, I6), `fragmentoId` = `id` del paquete y no `sha256_texto` (I3, I4; D17), `codigoEia`/`tituloEia` para el Word de un EIA (I5).
+
+- **I3 (B06), sin corregir por I1:**
+  - **Bug:** `Asistente/rag/indexar.py` y `Preparador/json_to_vector.py` leen `DB_PASS`, pero `compose.yaml` y `Asistente/rag/buscar.py` usan `DB_PASSWORD`. Con una contraseña distinta de `postgres`, la indexación falla por autenticación.
+  - Contraseña por defecto `"postgres"` en esos dos archivos (probable hotspot de Sonar).
+  - Rutas por defecto a `output/`, que no está en el repo: `Asistente/rag/indexar.py:19` y `Preparador/json_to_vector.py:17`.
+  - `Asistente/requirements.txt` sin versiones fijas (DAS, sección 3).
+  - `buscar.py` lee el entorno y crea la conexión al importarse: hay que inyectar la conexión y el modelo para probar la recuperación (DAS 2.1 y 5.2).
+  - `consulta_registro` se superpone con `generacion_registro` (I5, DAS sección 11) y no tiene `RULE` de solo inserción: acordar con I5 cuál queda.
+  - `BusquedaSemantica*` (backend) no tiene pruebas.
+- **I4 (B08):** traer su trabajo en una rama nueva sin `venv/`; falta `Asistente/Dockerfile`, pruebas de `/llm` y fijar versiones.
+
+## Historial
+(Resumen de lo antiguo cuando este archivo crezca.)

@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+pydantic
+psycopg[binary]
+sentence-transformers
+python-dotenv
+pgvector

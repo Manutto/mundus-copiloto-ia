@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <title>Mundus - Pruebas de integración SEA</title>
+    <style>body { font-family: Arial; padding: 50px; line-height: 1.6; }</style>
+</head>
+<body>
+<h2>Extraer PDF desde una URL</h2>
+<form action="/api/extractor/url-pdf-a-json" method="POST" enctype="application/x-www-form-urlencoded">
+    <label>Pega aquí el enlace directo al PDF:</label><br>
+    <input type="url" name="url" style="width: 100%; max-width: 500px;" placeholder="https://www.sea.gob.cl/.../G011_2004_NOR_ResMarDS90_v1.pdf" required><br><br>
+    <button type="submit">Convertir PDF a JSON</button>
+</form>
+
+<hr style="margin: 40px 0;">
+<h2>Buscar proyectos SEIA por área geográfica</h2>
+<p>Introduce los límites de un rectángulo en coordenadas WGS84 (longitud, latitud).
+   Estos valores de ejemplo corresponden a un sector de Santiago.</p>
+<form action="/api/proyectos/area" method="GET">
+    <label>Longitud mínima: <input type="number" step="any" name="minLon" value="-70.75" required></label><br>
+    <label>Latitud mínima: <input type="number" step="any" name="minLat" value="-33.55" required></label><br>
+    <label>Longitud máxima: <input type="number" step="any" name="maxLon" value="-70.55" required></label><br>
+    <label>Latitud máxima: <input type="number" step="any" name="maxLat" value="-33.35" required></label><br><br>
+    <label>Tipo:
+        <select name="tipo"><option value="TODOS">Todos (DIA + EIA)</option>
+            <option value="DIA">DIA</option><option value="EIA">EIA</option></select>
+    </label><br>
+    <label>Máximo por tipo: <input type="number" name="limite" value="10" min="1" max="100"></label><br><br>
+    <button type="submit">Buscar proyectos (JSON)</button>
+</form>
+<p><small>Nota: esta búsqueda se basa en las ubicaciones puntuales registradas, no en el polígono de influencia del proyecto.
+  Si se alcanza el límite solicitado, pueden existir más resultados.</small></p>
+<hr style="margin: 40px 0;">
+<h2>Consultar documentos SEA almacenados</h2>
+<p>Visualiza las guías y criterios guardados en PostgreSQL, el texto extraído por página y el JSON correspondiente.</p>
+<p><a href="/visor.html">Abrir visor documental →</a></p>
+</body>
+</html>

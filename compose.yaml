@@ -1,0 +1,70 @@
+name: mundus
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_DB: ${DB_NAME:-mundus}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env (ver .env.example)}
+    volumes:
+      - mundus_pgdata18:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: Backend/Dockerfile
+    mem_limit: 3g
+    cpus: 2
+    pids_limit: 256
+    ports:
+      - "127.0.0.1:${API_PORT:-8081}:8080"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-mundus}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env (ver .env.example)}
+      SEA_GUIAS_PROGRAMACION_HABILITADA: ${SEA_GUIAS_PROGRAMACION_HABILITADA:-true}
+      EXTRACTOR_ALLOWED_HOSTS: ${EXTRACTOR_ALLOWED_HOSTS:-sea.gob.cl,www.sea.gob.cl}
+      PREPARADOR_PYTHON: python
+      PREPARADOR_SCRIPT: /app/preparador/extractor.py
+      PREPARADOR_TIMEOUT_SEGUNDOS: ${PREPARADOR_TIMEOUT_SEGUNDOS:-900}
+      PREPARADOR_MAX_PROCESOS: ${PREPARADOR_MAX_PROCESOS:-1}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 12
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./Frontend
+      args:
+        VITE_DEMO: ${VITE_DEMO:-false}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/app/index.html"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  mundus_pgdata18:
