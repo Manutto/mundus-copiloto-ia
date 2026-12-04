@@ -111,6 +111,7 @@ Reglas:
 4. **Subir una versión es un PR propio:** se actualiza esta tabla, se explica el motivo (seguridad, bug, función necesaria) y se aprueba como cualquier otro cambio.
 5. **Cambiar el modelo LLM o una plantilla de prompt también es un PR propio**, que debe pasar el job `evaluacion` (nivel 1) y llevar el resultado del nivel 2 en la descripción del PR.
 6. **Este proyecto no usa Dependabot.** Una vez al mes, I1 revisa las versiones (y antes, si Trivy o las auditorías avisan de una vulnerabilidad) y propone los cambios en un PR propio.
+7. **Una versión nueva se adopta cuando tiene al menos dos semanas de publicada.** Vale para dependencias, imágenes Docker, actions y herramientas del pipeline. La fecha de publicación se comprueba en el release oficial y se anota en el PR de versiones. Si la versión es más reciente, queda como pendiente en la sección 3.1 hasta que cumpla el plazo.
 
 ### 3.1 Pendientes para el PR de versiones
 
@@ -127,7 +128,7 @@ Estos puntos no cumplen todavía la regla de oro. No se corrigen en PRs de funci
 | 7 | Revisión fijada del modelo e5 | configuración del asistente | I3 |
 | 8 | LLM principal y Ollama `qwen2.5:7b` de respaldo | configuración del asistente y `compose.yaml` | I4 |
 | 9 | Python 3.12 en `.python-version` y en el asistente, igual que en los Dockerfiles (sección 3.2) | `.python-version`, `Asistente/Dockerfile` | I1 e I4, **después de E3** |
-| 10 | Trivy `v0.77.0` (publicada el 2026-12-01) | `env:` del workflow (sección 6.6) | I1, cuando tenga al menos 2 semanas |
+| 10 | Trivy `v0.77.0` (publicada el 2026-12-01) | `env:` del workflow (sección 6.6) | I1, desde el 2026-12-15 (regla 7) |
 
 ### 3.2 Nota sobre Python
 
