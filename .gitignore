@@ -5,6 +5,7 @@
 **/dist/
 **/target/
 **/*.tsbuildinfo
+**/coverage/
 **/.idea/
 .validation/
 **/__pycache__/
