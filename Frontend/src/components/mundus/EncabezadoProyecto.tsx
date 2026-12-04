@@ -6,6 +6,20 @@ import type { ErrorCampo, RegionOficial } from '../../types/mundus';
 import type { Borrador } from '../../utils/mundus';
 import { MENSAJE_INYECCION } from './CampoSdi';
 
+/** Errores del backend para un campo de la cabecera. */
+function Errores({ errores, campo }: { errores: Map<string, ErrorCampo[]>; campo: string }) {
+  return (
+    <>
+      {(errores.get(campo) ?? []).map((e, i) => (
+        <p className="mundus-error" key={i}>
+          <AlertTriangle size={13} />
+          {esInyeccion(e) ? MENSAJE_INYECCION : e.mensaje}
+        </p>
+      ))}
+    </>
+  );
+}
+
 /** Datos generales del proyecto (cabecera de C2) y PAS activos. */
 export default function EncabezadoProyecto({
   borrador,
@@ -31,16 +45,6 @@ export default function EncabezadoProyecto({
       onChange({ comunas: [...borrador.comunas, nueva] });
     setComuna('');
   };
-  const Errores = ({ campo }: { campo: string }) => (
-    <>
-      {(errores.get(campo) ?? []).map((e, i) => (
-        <p className="mundus-error" key={i}>
-          <AlertTriangle size={13} />
-          {esInyeccion(e) ? MENSAJE_INYECCION : e.mensaje}
-        </p>
-      ))}
-    </>
-  );
   return (
     <section className="panel mundus-encabezado" aria-label="Datos generales del proyecto">
       <div className="mundus-grid">
@@ -52,7 +56,7 @@ export default function EncabezadoProyecto({
             readOnly={soloLectura}
             onChange={(e) => onChange({ nombre: e.target.value })}
           />
-          <Errores campo="nombre" />
+          <Errores errores={errores} campo="nombre" />
         </label>
 
         <div>
@@ -81,7 +85,7 @@ export default function EncabezadoProyecto({
             readOnly={soloLectura}
             onChange={(e) => onChange({ literal: e.target.value })}
           />
-          <Errores campo="tipologia.literal" />
+          <Errores errores={errores} campo="tipologia.literal" />
         </label>
 
         <label className="mundus-ancho" id="campo-tipologia.descripcion">
@@ -93,7 +97,7 @@ export default function EncabezadoProyecto({
             readOnly={soloLectura}
             onChange={(e) => onChange({ descripcionTipologia: e.target.value })}
           />
-          <Errores campo="tipologia.descripcion" />
+          <Errores errores={errores} campo="tipologia.descripcion" />
         </label>
 
         <div className="mundus-ancho" id="campo-regiones">
@@ -114,7 +118,7 @@ export default function EncabezadoProyecto({
               </button>
             ))}
           </div>
-          <Errores campo="regiones" />
+          <Errores errores={errores} campo="regiones" />
         </div>
 
         <div className="mundus-ancho" id="campo-comunas">
@@ -157,7 +161,7 @@ export default function EncabezadoProyecto({
               </span>
             )}
           </div>
-          <Errores campo="comunas" />
+          <Errores errores={errores} campo="comunas" />
         </div>
 
         <div className="mundus-ancho" id="campo-pasActivos">
@@ -175,7 +179,7 @@ export default function EncabezadoProyecto({
               </label>
             ))}
           </div>
-          <Errores campo="pasActivos" />
+          <Errores errores={errores} campo="pasActivos" />
         </div>
 
         <label id="campo-creadoPor">
@@ -187,7 +191,7 @@ export default function EncabezadoProyecto({
             readOnly={soloLectura}
             onChange={(e) => onChange({ creadoPor: e.target.value })}
           />
-          <Errores campo="creadoPor" />
+          <Errores errores={errores} campo="creadoPor" />
         </label>
       </div>
     </section>
