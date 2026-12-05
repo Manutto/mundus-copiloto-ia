@@ -9,6 +9,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
-USER preparador
+# uid numérico (Hadolint DL3066): el usuario preparador se crea con uid 10001.
+USER 10001
 EXPOSE 8090
 CMD ["python", "server.py"]
