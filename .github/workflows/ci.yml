@@ -97,7 +97,7 @@ jobs:
 
       # 5. Agentops (DAS 5.2 y 13): scripts con dependencias fijadas por hash, plantillas y contenido de ejemplo.
       - name: Agentops · dependencias de scripts/ (con hashes)
-        run: python -m pip install --require-hashes -r scripts/requirements.txt
+        run: python -m pip install --only-binary ':all:' --require-hashes -r scripts/requirements.txt
       - name: Agentops · pruebas de scripts/
         run: python -m pytest scripts/tests -q
       - name: Agentops · validar plantillas de prompt
@@ -134,7 +134,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           if [ -f base/scripts/estimar_costo.py ]; then
-            (cd base && python scripts/estimar_costo.py --salida "$GITHUB_WORKSPACE/finops/base.json") \
+            (cd base && python scripts/estimar_costo.py --salida "$RUNNER_TEMP/finops-base.json") \
               || echo "::warning::No se pudo estimar el costo de main; se compara sin base."
           else
             echo "main todavía no tiene estimar_costo.py; se compara sin base."
@@ -142,7 +142,7 @@ jobs:
       - name: FinOps · estimar costo
         env:
           ETIQUETAS_PR: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-        run: python scripts/estimar_costo.py --salida finops/estimacion.json --base finops/base.json
+        run: python scripts/estimar_costo.py --salida finops/estimacion.json --base "$RUNNER_TEMP/finops-base.json"
 
       # 7. Recuperación del RAG con el mini-corpus y el set dorado (recall@5 >= 0,80 y MRR@5 >= 0,60).
       #    Venv aparte con el lock temporal del RAG (torch para CPU) hasta que I3 e I4 entreguen el suyo.
@@ -154,7 +154,7 @@ jobs:
       - name: RAG · dependencias (con hashes)
         run: |
           python -m venv "$RUNNER_TEMP/rag"
-          "$RUNNER_TEMP/rag/bin/python" -m pip install --require-hashes -r eval/rag/requirements-ci.txt
+          "$RUNNER_TEMP/rag/bin/python" -m pip install --only-binary ':all:' --require-hashes -r eval/rag/requirements-ci.txt
       - name: RAG · prueba de recuperación
         # Asistente/rag exige DB_PASSWORD no vacío; el servicio usa trust, así que basta una clave aleatoria.
         env:
@@ -253,7 +253,7 @@ jobs:
         with:
           python-version-file: .python-version
       - name: Dependencias de scripts/ (con hashes)
-        run: python -m pip install --require-hashes -r scripts/requirements.txt
+        run: python -m pip install --only-binary ':all:' --require-hashes -r scripts/requirements.txt
       - name: Nivel 1 · regla transitoria D26
         # Word, Excel y registro se vuelven obligatorios cuando el asistente expone /llm o desde el 16-12.
         run: |

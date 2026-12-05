@@ -82,3 +82,28 @@ def test_armar_prompts_con_el_caso_de_ejemplo():
 def test_fragmentos_peor_caso_toma_los_mas_largos():
     largos = sorted((f["texto"] for f in ac.leer_jsonl(ac.CORPUS)), key=len, reverse=True)
     assert ac.fragmentos_peor_caso(2) == largos[:2]
+
+
+def test_ruta_en_repo_acepta_rutas_dentro_del_repo(monkeypatch):
+    monkeypatch.delenv("RUNNER_TEMP")
+    monkeypatch.chdir(ac.RAIZ)
+    assert ac.ruta_en_repo("finops/estimacion.json") == (ac.RAIZ / "finops" / "estimacion.json").resolve()
+    assert ac.ruta_en_repo(ac.RAIZ / "agente.json") == (ac.RAIZ / "agente.json").resolve()
+
+
+def test_ruta_en_repo_acepta_rutas_dentro_de_runner_temp(runner_temp):
+    assert ac.ruta_en_repo(runner_temp / "finops-base.json") == (runner_temp / "finops-base.json").resolve()
+
+
+@pytest.mark.parametrize("ruta", ["../fuera.json", "finops/../../fuera.json"])
+def test_ruta_en_repo_rechaza_rutas_que_salen_del_repo(monkeypatch, ruta):
+    monkeypatch.delenv("RUNNER_TEMP")
+    monkeypatch.chdir(ac.RAIZ)
+    with pytest.raises(ValueError, match="fuera del repo"):
+        ac.ruta_en_repo(ruta)
+
+
+def test_ruta_en_repo_rechaza_rutas_fuera_de_runner_temp(tmp_path, monkeypatch):
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path / "runner"))
+    with pytest.raises(ValueError):
+        ac.ruta_en_repo(tmp_path / "fuera.json")

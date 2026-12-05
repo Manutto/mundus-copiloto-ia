@@ -21,7 +21,6 @@ import json
 import os
 import sys
 from datetime import date
-from pathlib import Path
 
 import agente_comun as ac
 
@@ -123,8 +122,8 @@ def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--salida", type=Path, default=ac.RAIZ / "finops" / "estimacion.json")
-    parser.add_argument("--base", type=Path, default=None, help="estimacion.json calculada sobre main")
+    parser.add_argument("--salida", type=ac.ruta_en_repo, default=ac.RAIZ / "finops" / "estimacion.json")
+    parser.add_argument("--base", type=ac.ruta_en_repo, default=None, help="estimacion.json calculada sobre main")
     parser.add_argument("--etiquetas", default=os.getenv("ETIQUETAS_PR", ""), help="etiquetas del PR, separadas por coma")
     parser.add_argument("--hoy", type=date.fromisoformat, default=date.today())
     args = parser.parse_args(argv)

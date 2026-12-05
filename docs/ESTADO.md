@@ -8,7 +8,9 @@
 - [x] Días 3–5: formulario SDI en React (B03), 2026-11-29. Evidencia: 7 capturas en el navegador para el informe.
 - [ ] Siguiente: avisar a I6 que puede reutilizar `services/mundus.ts` (ErrorMundus conserva `errores`) y `types/mundus.ts`.
 - [x] `.gitattributes` con `eol=lf` en la raíz (2026-12-04): `npm run format:check` ya no falla en Windows por CRLF.
-- [ ] Siguiente (I1): DAS (`docs/DAS.md`) y pipeline de CI por etapas: `docs/das` → versión de Python → `ci-calidad` → `ci-agentops` → `ci-seguridad` → `ci-imagen-sonar`. El ruleset de `main` se activa cuando `main` esté en verde.
+- [x] DAS 1.1 en `docs/DAS.md` (2026-12-04, PR `docs/das`): tabla de versiones real, pendientes de versiones (DAS 3.1), nota de Python (DAS 3.2), AgentOps y FinOps. Decisiones D24 y D25. Falta la aprobación del equipo.
+- [ ] Siguiente (I1): pipeline de CI por etapas: `chore/version-python` (3.11) → `ci-calidad` → `ci-agentops` → `ci-seguridad` → `ci-imagen-sonar`. El ruleset de `main` se activa cuando `main` esté en verde.
+- [ ] Equipo: revisar el DAS y completar lo que les toca según su sección 13 (I3 set dorado y mini-corpus; I4 plantillas, proveedor `fake` y `Asistente/Dockerfile`; I5 presupuestos, precios y umbral de latencia; I6 casos de evaluación). El contenido de ejemplo vence el 16-12-2026.
 - [ ] Opcional E2: `GET /api/mundus/metricas/rechazos` (conteo por patrón) para la demo de inyección bloqueada.
 
 ## Backlog (resumen)

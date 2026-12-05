@@ -100,3 +100,11 @@ def test_main_falla_si_sube_respecto_de_main(tmp_path):
     assert ec.main(["--salida", str(tmp_path / "e.json"), "--base", str(base), "--hoy", "2026-12-04"]) == 1
     assert ec.main(["--salida", str(tmp_path / "e.json"), "--base", str(base), "--hoy", "2026-12-04",
                     "--etiquetas", "otra,costo-aprobado"]) == 0
+
+
+def test_main_rechaza_una_salida_fuera_del_repo(tmp_path, monkeypatch):
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path / "runner"))
+    with pytest.raises(SystemExit) as salida:
+        ec.main(["--salida", str(tmp_path / "fuera.json")])
+    assert salida.value.code == 2
+    assert not (tmp_path / "fuera.json").exists()

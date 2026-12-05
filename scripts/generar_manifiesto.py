@@ -22,7 +22,6 @@ import json
 import os
 import subprocess
 import sys
-from pathlib import Path
 
 import agente_comun as ac
 
@@ -61,7 +60,7 @@ def manifiesto(entorno: dict[str, str]) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--salida", type=Path, default=ac.RAIZ / "agente.json")
+    parser.add_argument("--salida", type=ac.ruta_en_repo, default=ac.RAIZ / "agente.json")
     args = parser.parse_args(argv)
     datos = manifiesto(dict(os.environ))
     args.salida.parent.mkdir(parents=True, exist_ok=True)
