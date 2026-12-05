@@ -510,11 +510,15 @@ jobs:
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Dockle · imágenes
         if: ${{ !cancelled() }}
+        # Dos falsos positivos de CIS-DI-0010 aceptados (DAS, sección 6.4; Gitleaks y Trivy siguen buscando
+        # secretos en el repo): -af settings.py es pdfminer/settings.py de pdfminer.six, que solo tiene
+        # STRICT = False (ningún settings.py es nuestro), y --accept-key KEY_SHA512 es el hash público de la
+        # llave con que nginx firma sus paquetes, en una capa de la imagen oficial nginx:stable-alpine.
         run: |
           estado=0
           for imagen in backend frontend; do
             echo "::group::Dockle mundus-${imagen}"
-            dockle --exit-code 1 --no-color "mundus-${imagen}:${IMAGEN_TAG}" 2>&1 \
+            dockle --exit-code 1 --no-color -af settings.py --accept-key KEY_SHA512               "mundus-${imagen}:${IMAGEN_TAG}" 2>&1 \
               | tee "$RUNNER_TEMP/reportes/dockle-${imagen}.txt" || estado=1
             echo "::endgroup::"
           done

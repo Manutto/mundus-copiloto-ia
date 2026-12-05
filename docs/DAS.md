@@ -338,6 +338,11 @@ El asistente expone el manifiesto en `GET /version`, y cada generación guarda l
 - Construye `mundus-backend` (contexto raíz, como en `compose.yaml`) y `mundus-frontend` con el tag `${{ github.sha }}` y las etiquetas `org.opencontainers.image.revision`, `org.opencontainers.image.source` y `mundus.agente.version` (la `version` de `agente.json`).
 - La imagen del asistente todavía no existe (`Asistente/` no tiene Dockerfile; pendiente de I3 e I4). Cuando exista, entra al job con las mismas revisiones y con `agente.json` adentro.
 - Trivy usa `--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`, y Dockle `--exit-code 1` con su nivel por defecto (falla con `WARN` o `FATAL`). Los dos binarios se descargan con `curl --proto '=https' --tlsv1.2` y se verifica su sha256 con el archivo de checksums del release.
+- **Excepciones vigentes de Dockle (2026-12-05, CIS-DI-0010 "posible credencial"), ambas falsos positivos:**
+  - `-af settings.py` (backend): Dockle marca `pdfminer/settings.py` solo por el nombre del archivo. Es de `pdfminer.six`, dependencia de `pdfplumber` en el Preparador, y su contenido es `STRICT = False`. El repo no tiene ningún `settings.py` propio (verificado con `git ls-files`); si se agrega uno, esta excepción se revisa.
+  - `--accept-key KEY_SHA512` (frontend): es el hash SHA-512 público de la llave con que nginx firma sus paquetes, en una capa de la imagen oficial `nginx:stable-alpine`, no en una capa nuestra.
+  - Las excepciones solo afectan a Dockle. **Gitleaks** (todo el historial) y **Trivy `fs`** (escáner `secret`) del job `seguridad` siguen buscando secretos en todo el repo, y Gitleaks también en el pre-commit.
+- Los paquetes del sistema se actualizan en el build (`apt-get upgrade` en el backend y `apk upgrade` en el frontend), porque las imágenes base publicadas traían CVE HIGH ya corregidos en los repositorios de seguridad de Debian y Alpine. La imagen toma los parches del día del build; fijar las bases por digest (pendiente 3 de la sección 3.1) no lo reemplaza.
 - Los reportes y `agente.json` quedan como artefacto `reportes-imagen` por 7 días.
 - **No publica nada** y no tiene `packages: write`. La publicación es del job `entrega` (sección 6.5).
 
