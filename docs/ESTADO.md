@@ -29,9 +29,9 @@
 | B07 | `/rag/buscar` con filtros | I3 | E2 | Pendiente |
 | B08 | Asistente LLM con salida estructurada + respaldo | I4 | E2 | Pendiente |
 | B09 | Guardrails de salida | I4 | E2 | Pendiente |
-| B10 | Orquestación + costos | I5 | E2 | Pendiente |
-| B11 | Exportación Word | I5 | E2 | Pendiente |
-| B12 | Excel de faltantes | I5 | E2 | Pendiente |
+| B10 | Orquestación + costos | I5 | E2 | Hecho (mock) |
+| B11 | Exportación Word | I5 | E2 | Hecho (mock) |
+| B12 | Excel de faltantes | I5 | E2 | Hecho (mock) |
 | B13 | Vista del pre-informe | I6 | E2 | Pendiente |
 | B14 | Evaluación de modelos y recall@k | I6 | E2 | Pendiente |
 | B15 | Importar SDI .xlsx | I1 | E3 | Pendiente |
@@ -44,6 +44,7 @@
 | B22 | Casos borde | I6 | E3 | Pendiente |
 
 ## Hecho recientemente
+- 2026-12-05 (I5, B10+B11+B12): orquestador del pre-informe con asistente mock. `POST /api/mundus/proyectos/{id}/preinformes` genera 26 secciones en paralelo (executor 2 hilos), `GET /api/mundus/preinformes/{id}` consulta estado, `GET .../docx` y `GET .../faltantes.xlsx` exportan Word y Excel. Word sin referencias y con marca "información referencial" (D4); Excel con columnas SDI (D1), pendientes de la SDI + faltantes del mock, deduplicados por texto exacto. Costos por sección desde `precios_llm.properties` (mock), agregados en `GET /api/metricas` (costo por pre-informe, por modelo, proyección mensual = costo promedio x 12). Tablas `mundus_preinforme` y `mundus_preinforme_seccion` (`orden`, `contenido JSONB`) en `schema.sql`. Verificado end-to-end con el ejemplo LAT (proyecto 29): 26/26 secciones, costo 0,0728 USD, latencia 150 ms, proyección 0,8736 USD/mes. Falta integrar `/rag/buscar` (I3) y `/llm/redactar-seccion` (I4).
 - 2026-12-04 (I1): repo `Manutto/mundus-copiloto-ia` (público) con el código del Módulo I: B03, B04 y B06 (pgvector y RAG de I3) juntos; `schema.sql` conserva las tablas `mundus_*` y las RAG sin cambios. Sin datos del cliente y con el ejemplo LAT anonimizado (D23). `.gitattributes`, `.env.example` sin contraseña y `docs/CONTRIBUIR.md`. 120 pruebas backend en verde (1 omitida previa), `validar_ejemplos.py`, typecheck y build OK.
 - 2026-11-29 (I1, B03): vista "Proyectos Mundus": lista, formulario SDI dibujado desde el catálogo (bloques plegables, contadores, PAS), POST v1 / PUT con motivo, errores 422 por campo e inyección, historial con "Ver" en solo lectura. El catálogo incluye las 16 regiones. typecheck y build OK; 119 pruebas backend en verde; /app/ y /api/mundus/sdi/catalogo verificados vía Nginx. Demo en Docker: `VITE_DEMO=true` en `.env` muestra "Cargar ejemplo LAT".
 - 2026-11-29 (I1, evidencia B03/B04): prueba manual del backend levantado con Docker. Resultado: v1 `CREACION`, v2 `ANTECEDENTES_FALTANTES` en el historial, y una inyección rechazada con 422 (patrón `IGNORAR_INSTRUCCIONES`).
@@ -67,6 +68,7 @@
   - `BusquedaSemantica*` (backend) no tiene pruebas.
 - **I4 (B08):** traer su trabajo en una rama nueva sin `venv/`; falta `Asistente/Dockerfile`, pruebas de `/llm` y fijar versiones.
 - **I3 e I4, imagen del asistente (DAS 6.4):** el job `imagen` construye y revisa solo `backend` y `frontend`, porque `Asistente/` no tiene Dockerfile ni servicio en `compose.yaml`. Cuando exista, se agrega al job con las mismas revisiones (Trivy y Dockle) y `agente.json` entra a esa imagen, que lo expone en `GET /version`. (2026-12-05)
+- **I5 (B10):** el orquestador está en modo `mock` (`AsistentePort`); depende de `/rag/buscar` (I3) y `/llm/redactar-seccion` (I4) para pasar a real. Los precios en `precios_llm.properties` son de ejemplo; I5 debe reemplazarlos por los reales con fuente y fecha (D25).
 
 ## Historial
 (Resumen de lo antiguo cuando este archivo crezca.)
