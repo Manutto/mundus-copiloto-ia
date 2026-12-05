@@ -38,13 +38,20 @@ def buscar_hibrido(
     fuente_tipo: str | None = None,
     k_rrf: int = 60,
     candidatos: int = 40,
+    tipologia: str | None = None,
+    seccion_ddp: str | None = None,
 ) -> list[dict]:
     modelo = obtener_modelo()
     vector_consulta = modelo.encode(
         f"query: {consulta}", normalize_embeddings=True
     ).tolist()
 
-    filtro_sql = "AND fuente_tipo = %(fuente_tipo)s" if fuente_tipo else ""
+    filtro_sql = """
+        AND (%(fuente_tipo)s::text IS NULL OR fuente_tipo = %(fuente_tipo)s)
+        AND (%(tipologia)s::text IS NULL OR tipologia = %(tipologia)s)
+        AND (%(seccion_ddp)s::text IS NULL OR seccion_ddp = %(seccion_ddp)s
+             OR %(seccion_ddp)s = ANY(secciones_ddp))
+    """
 
     sql = f"""
     WITH vec AS (
@@ -86,6 +93,12 @@ def buscar_hibrido(
         f.fuente_tipo,
         f.documento_id,
         f.titulo,
+        f.expediente_id,
+        f.tipologia,
+        f.seccion_ddp,
+        f.secciones_ddp,
+        f.seccion_ddp_origen,
+        f.fuente_url,
         f.pagina,
         f.texto,
         fu.score_rrf,
@@ -102,6 +115,8 @@ def buscar_hibrido(
         "vec": vector_consulta,
         "q": consulta,
         "fuente_tipo": fuente_tipo,
+        "tipologia": tipologia,
+        "seccion_ddp": seccion_ddp,
         "candidatos": candidatos,
         "k_rrf": k_rrf,
         "top_k": top_k,
@@ -122,9 +137,12 @@ def main():
     parser.add_argument("consulta", help="Texto de búsqueda")
     parser.add_argument("--top-k", type=int, default=5)
     parser.add_argument("--fuente", default=None, help="Filtrar por fuente_tipo (ej. GUIA, CRITERIO, PAS)")
+    parser.add_argument("--tipologia")
+    parser.add_argument("--seccion-ddp")
     args = parser.parse_args()
 
-    resultados = buscar_hibrido(args.consulta, top_k=args.top_k, fuente_tipo=args.fuente)
+    resultados = buscar_hibrido(args.consulta, top_k=args.top_k, fuente_tipo=args.fuente,
+                               tipologia=args.tipologia, seccion_ddp=args.seccion_ddp)
     print(f"\nResultados para: '{args.consulta}' (total: {len(resultados)})\n")
     for i, r in enumerate(resultados, 1):
         sim = f"{r['sim_coseno']:.3f}" if r["sim_coseno"] is not None else "N/A"

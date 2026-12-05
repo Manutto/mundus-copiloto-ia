@@ -28,8 +28,9 @@ COPY --from=java-runtime /opt/java/openjdk /opt/java/openjdk
 WORKDIR /app
 COPY Preparador/requirements.txt /app/preparador/requirements.txt
 RUN pip install --no-cache-dir -r /app/preparador/requirements.txt
-COPY Preparador/extractor.py /app/preparador/extractor.py
+COPY Preparador/extractor.py Preparador/secciones_ddp.py Preparador/paquete_datos.py /app/preparador/
 COPY --from=build --chown=mundus:mundus /workspace/target/backend.jar app.jar
+RUN install -d -o 10001 -g 10001 /app/output/ddp
 
 # uid numérico (Hadolint DL3066): el usuario mundus tiene uid y gid 10001.
 USER 10001

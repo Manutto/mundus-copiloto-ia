@@ -362,6 +362,39 @@ CREATE TABLE IF NOT EXISTS rag_fragmento (
     indexado_en TIMESTAMPTZ DEFAULT now()
 );
 
+ALTER TABLE rag_fragmento ADD COLUMN IF NOT EXISTS secciones_ddp TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE rag_fragmento ADD COLUMN IF NOT EXISTS seccion_ddp_origen TEXT;
+ALTER TABLE rag_fragmento ADD COLUMN IF NOT EXISTS fuente_url TEXT;
+
 CREATE INDEX IF NOT EXISTS rag_emb_hnsw ON rag_fragmento USING hnsw (embedding vector_cosine_ops);
 CREATE INDEX IF NOT EXISTS rag_tsv ON rag_fragmento USING gin (tsv);
 CREATE INDEX IF NOT EXISTS rag_filtros ON rag_fragmento (fuente_tipo, tipologia, seccion_ddp);
+
+CREATE TABLE IF NOT EXISTS ddp_documento (
+    id BIGSERIAL PRIMARY KEY,
+    expediente TEXT NOT NULL,
+    nombre TEXT NOT NULL,
+    tipologia TEXT NOT NULL,
+    forma_presentacion TEXT NOT NULL CHECK (forma_presentacion IN ('DIA', 'EIA')),
+    fecha_ingreso DATE NOT NULL,
+    estado TEXT NOT NULL,
+    url TEXT NOT NULL,
+    sha256 TEXT NOT NULL,
+    pdf BYTEA NOT NULL,
+    secciones_indice INTEGER NOT NULL,
+    secciones_detectadas INTEGER NOT NULL,
+    fuente JSONB NOT NULL,
+    UNIQUE (expediente, sha256)
+);
+CREATE INDEX IF NOT EXISTS ddp_documento_tipologia ON ddp_documento (tipologia);
+
+CREATE TABLE IF NOT EXISTS ddp_fragmento (
+    id TEXT PRIMARY KEY,
+    documento_id BIGINT NOT NULL REFERENCES ddp_documento(id) ON DELETE CASCADE,
+    seccion_ddp TEXT,
+    pagina INTEGER NOT NULL CHECK (pagina > 0),
+    texto TEXT NOT NULL,
+    fragmento JSONB NOT NULL,
+    excluido BOOLEAN NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ddp_fragmento_documento ON ddp_fragmento (documento_id);

@@ -23,8 +23,10 @@ class ConsultaBusqueda(BaseModel):
     top_k: int = Field(5, ge=1, le=20)
     fuente_tipo: str | None = Field(
         None,
-        description="Filtro opcional: GUIA, ICE, RCA, ANTECEDENTE, CRITERIO, DIA, ADENDA, PAS, NORMATIVA",
+        description="Filtro opcional de fuente, por ejemplo GUIA o DDP",
     )
+    tipologia: str | None = None
+    seccion_ddp: str | None = None
 
 
 @app.get("/health")
@@ -39,6 +41,8 @@ def endpoint_buscar(body: ConsultaBusqueda):
             consulta=body.consulta,
             top_k=body.top_k,
             fuente_tipo=body.fuente_tipo,
+            tipologia=body.tipologia,
+            seccion_ddp=body.seccion_ddp,
         )
         return {
             "consulta": body.consulta,

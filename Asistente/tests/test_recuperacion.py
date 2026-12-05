@@ -57,6 +57,51 @@ def test_set_dorado_apunta_a_fragmentos_del_mini_corpus():
         assert not faltan, f"{c['id']}: fragmentos que no están en el mini-corpus: {faltan}"
 
 
+def test_recupera_ddp_por_codigo_c1_secundario(base_indexada):
+    import psycopg
+    from pgvector.psycopg import register_vector
+
+    from rag import indexar
+
+    buscar = base_indexada
+    registro = {
+        "id": "ddp-prueba-c1",
+        "texto": (
+            "La fase de construcción contempla áreas para el almacenamiento temporal "
+            "de residuos sólidos, residuos líquidos y productos químicos. "
+            "Los planos de las instalaciones de faena identifican estas áreas."
+        ),
+        "fuente": {"tipo": "DDP", "titulo": "Descripción de proyecto",
+                   "url": "https://seia.sea.gob.cl/archivos/prueba.pdf"},
+        "metadatos": {
+            "tipologia": "c.", "expediente_id": "123", "pagina_pdf": 17,
+            "seccion_ddp": "1.7.8", "secciones_ddp": ["1.7.8", "1.7.9", "1.7.10"],
+            "seccion_ddp_origen": "3.6.8",
+        },
+    }
+    with psycopg.connect(host=buscar.DB_HOST, port=buscar.DB_PORT, dbname=buscar.DB_NAME,
+                         user=buscar.DB_USER, password=buscar.DB_PASSWORD, autocommit=True) as db:
+        register_vector(db)
+        try:
+            with db.cursor() as cursor:
+                incompleto = indexar.parsear_registro({**registro, "metadatos": {}})
+                indexar.insertar_lote(cursor, buscar.obtener_modelo(), [incompleto])
+                indexar.insertar_lote(cursor, buscar.obtener_modelo(), [indexar.parsear_registro(registro)])
+            resultados = buscar.buscar_hibrido("manejo de residuos líquidos", fuente_tipo="DDP",
+                                               tipologia="c.", seccion_ddp="1.7.9")
+            assert [r["id"] for r in resultados] == [registro["id"]]
+            resultado = resultados[0]
+            assert resultado["expediente_id"] == "123"
+            assert resultado["titulo"] == "Descripción de proyecto"
+            assert resultado["pagina"] == 17
+            assert resultado["seccion_ddp_origen"] == "3.6.8"
+            assert resultado["fuente_url"] == registro["fuente"]["url"]
+            assert buscar.buscar_hibrido("residuos líquidos", fuente_tipo="DDP",
+                                         tipologia="b.1", seccion_ddp="1.7.9") == []
+        finally:
+            db.execute("DELETE FROM rag_fragmento WHERE id = %s", (registro["id"],))
+
+
 @pytest.fixture(scope="module")
 def base_indexada():
     if os.getenv("RAG_BD_DESECHABLE") != "1":
