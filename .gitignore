@@ -40,3 +40,8 @@ GEMINI.md
 PROMPT*.md
 prompts/
 notas-personales/
+
+# Salidas de agentops que genera el CI (manifiesto, FinOps y resultados de evaluación).
+agente.json
+finops/
+eval/resultados/

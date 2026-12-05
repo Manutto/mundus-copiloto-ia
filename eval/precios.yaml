@@ -1,0 +1,14 @@
+# Tabla de precios del LLM (DAS, sección 12.2).
+# CONTENIDO DE EJEMPLO: I5 pone los precios reales, con la URL oficial y la fecha de consulta.
+# Los valores de abajo NO son precios reales de ningún proveedor.
+ejemplo: true
+responsable: I5
+modelo_redaccion: modelo-ejemplo
+modelos:
+  - proveedor: ejemplo
+    modelo: modelo-ejemplo
+    moneda: USD
+    entrada_por_millon: 1.00
+    salida_por_millon: 4.00
+    fuente: "Valor de ejemplo, no es un precio real"
+    fecha_consulta: "2026-12-04"

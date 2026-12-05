@@ -1,0 +1,17 @@
+# Presupuestos y límites del agente (DAS, secciones 5.2, 12.1 y 12.3).
+# CONTENIDO DE EJEMPLO: I5 fija los valores reales con el equipo (max_tokens con I4).
+ejemplo: true
+responsable: I5
+moneda: USD
+por_proyecto: 0.50
+proyectos_por_mes: 4
+# Tope de tokens de entrada de un prompt armado (validación de plantillas, DAS 5.2).
+tokens_entrada_max_por_seccion: 6000
+# Fragmentos del RAG por sección (k).
+rag_k: 5
+# Tokens de salida máximos por sección (peor caso de la estimación).
+max_tokens_salida:
+  por_defecto: 1500
+  por_seccion: {}
+# Alza máxima del costo estimado respecto de main sin la etiqueta costo-aprobado (DAS 12.3).
+alza_maxima_vs_main: 0.20
