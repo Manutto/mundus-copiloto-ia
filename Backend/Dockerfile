@@ -12,8 +12,9 @@ FROM eclipse-temurin:17-jre-jammy AS java-runtime
 FROM python:3.12-slim-bookworm
 # Excepción DL3008 (DAS, sección 6.2): tesseract y sus idiomas solo se instalan con apt en esta imagen;
 # fijar versiones de Debian rompe el build cuando el mirror retira la versión.
+# apt-get upgrade toma los parches de seguridad de Debian del día del build (job imagen, Trivy).
 # hadolint ignore=DL3008
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends \
         ca-certificates curl fontconfig fonts-dejavu-core libstdc++6 zlib1g \
         tesseract-ocr tesseract-ocr-spa tesseract-ocr-eng \
     && rm -rf /var/lib/apt/lists/* \
