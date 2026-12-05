@@ -144,6 +144,10 @@ lefthook install
 - Todo el sistema: `docker compose up --build -d --wait` (app en http://localhost:8080/app/, API en :8081).
 - Pruebas del backend: `docker compose -p mundus-tests -f compose.yaml -f compose.test.yaml run --rm tests` (no publica puertos), o `.\mvnw.cmd test` dentro de `Backend/`.
 - Contratos: `python docs/contratos/validar_ejemplos.py`.
+- Revisar una imagen como el job `imagen` (después de `docker compose build`; usa el socket de Docker para leer la imagen local):
+  - `docker run --rm -v //var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.1 image --timeout 20m --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 mundus-backend`
+  - `docker run --rm -v //var/run/docker.sock:/var/run/docker.sock goodwithtech/dockle:v0.4.15 --exit-code 1 mundus-backend`
+  - Lo mismo con `mundus-frontend`. Escanear un `docker save` montado desde Windows es muy lento y Trivy corta por tiempo.
 - Frontend: `npm.cmd ci`, `npm.cmd run typecheck`, `npm.cmd run build` y `npm.cmd run dev` dentro de `Frontend/`.
 - Si 5433 está ocupado, cambia `DB_PORT` en `.env`.
 - Si el backend falla con "password authentication failed", el volumen de PostgreSQL se creó con otra clave: `docker compose down -v` (**borra la base local**) y volver a levantar.

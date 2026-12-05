@@ -334,6 +334,13 @@ Tiene `needs: [calidad, seguridad, evaluacion]`.
 
 El asistente expone el manifiesto en `GET /version`, y cada generación guarda la versión del agente junto al pre-informe (sección 4, regla 5).
 
+**Implementación actual (PR `chore/ci-imagen`, 2026-12-05):**
+- Construye `mundus-backend` (contexto raíz, como en `compose.yaml`) y `mundus-frontend` con el tag `${{ github.sha }}` y las etiquetas `org.opencontainers.image.revision`, `org.opencontainers.image.source` y `mundus.agente.version` (la `version` de `agente.json`).
+- La imagen del asistente todavía no existe (`Asistente/` no tiene Dockerfile; pendiente de I3 e I4). Cuando exista, entra al job con las mismas revisiones y con `agente.json` adentro.
+- Trivy usa `--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`, y Dockle `--exit-code 1` con su nivel por defecto (falla con `WARN` o `FATAL`). Los dos binarios se descargan con `curl --proto '=https' --tlsv1.2` y se verifica su sha256 con el archivo de checksums del release.
+- Los reportes y `agente.json` quedan como artefacto `reportes-imagen` por 7 días.
+- **No publica nada** y no tiene `packages: write`. La publicación es del job `entrega` (sección 6.5).
+
 ### 6.5 Job `entrega`: staging y publicación (CD)
 
 Tiene `needs: [imagen]` y corre **solo en `push` a `main`**. No hay servidor de despliegue definido, así que el despliegue se hace en dos etapas:
@@ -351,7 +358,7 @@ Se fijan en `env:` del workflow:
 | --- | --- | --- |
 | Trivy | `v0.76.1` | Etiqueta comprobada en `aquasecurity/trivy` (2026-12-04). Existe `v0.77.0` (2026-12-01), pendiente 10 de la sección 3.1 |
 | Gitleaks | `8.30.1` | Etiqueta comprobada en `gitleaks/gitleaks`; es el último release |
-| Dockle | `v0.4.15` | Etiqueta comprobada en `goodwithtech/dockle`; es el último release |
+| Dockle | `v0.4.15` | Etiqueta comprobada en `goodwithtech/dockle` (publicada el 2025-01-06, último release al 2026-12-05). En `env: DOCKLE_VERSION` del workflow; el binario se verifica con `dockle_0.4.15_checksums.txt` |
 | Hadolint action | `v3.5.0` | Fijada por SHA en el workflow |
 | pip-audit y ruff | La que quede en el lock de desarrollo del asistente | Pendiente 5 de la sección 3.1 |
 
