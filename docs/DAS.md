@@ -306,6 +306,7 @@ Corre en paralelo con `calidad`. Los pasos llevan `if: !cancelled()` para mostra
    - `pip-audit` en el asistente y en `Preparador/`;
    - Trivy `fs` sobre todo el repo (cubre también el build de Java).
 4. **Hadolint:** revisa los Dockerfile. Si marca DL3008 (paquetes `apt` sin versión), primero se reduce el uso de `apt` (otra imagen base o una etapa de build separada). Solo si eso no es posible se propone una excepción de DL3008 justificada en este DAS, y la decide I1 con el equipo.
+   - **Excepción vigente de DL3008 (2026-12-05, D27):** `Backend/Dockerfile` y `Preparador/Dockerfile`. Ambas imágenes necesitan `tesseract-ocr`, `tesseract-ocr-spa` y `tesseract-ocr-eng` para el OCR del Preparador, y esos paquetes solo se instalan con `apt`: no hay una imagen oficial con Python 3.12 y tesseract, y una etapa de build separada no sirve porque tesseract se usa en tiempo de ejecución. Fijar la versión de cada paquete rompe el build cuando Debian retira esa versión del mirror. La excepción se declara con `# hadolint ignore=DL3008` sobre esa única instrucción `RUN`, así que no cubre otras reglas ni otros Dockerfile. Se revisa cuando las imágenes base queden fijadas por digest (pendiente 3 de la sección 3.1).
 5. **Trivy `fs`:** vulnerabilidades, malas configuraciones y secretos, con severidad `HIGH,CRITICAL`, `ignore-unfixed` y `exit-code 1`.
 
 ### 6.3 Job `evaluacion`: ¿el agente se comporta bien?

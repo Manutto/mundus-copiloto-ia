@@ -10,6 +10,9 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -DskipTests package
 FROM eclipse-temurin:17-jre-jammy AS java-runtime
 
 FROM python:3.12-slim-bookworm
+# Excepción DL3008 (DAS, sección 6.2): tesseract y sus idiomas solo se instalan con apt en esta imagen;
+# fijar versiones de Debian rompe el build cuando el mirror retira la versión.
+# hadolint ignore=DL3008
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates curl fontconfig fonts-dejavu-core libstdc++6 zlib1g \
         tesseract-ocr tesseract-ocr-spa tesseract-ocr-eng \
