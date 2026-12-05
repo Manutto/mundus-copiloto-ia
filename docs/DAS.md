@@ -13,7 +13,7 @@ Documento de Arquitectura y Estándares del proyecto. Fija **cómo se construye,
 - El pipeline pasa de 3 a **5 jobs**: `calidad`, `seguridad`, `evaluacion`, `imagen` y `entrega`.
 - Se agrega **FinOps para el LLM** (sección 12): presupuestos, tabla de precios versionada, estimación de costo en cada PR, topes de gasto en la evaluación, costo por proyecto y palancas de ahorro.
 - Se fijan las decisiones de la importación: repo público, datos del cliente fuera y regla transitoria del asistente.
-- La tabla de la sección 3 se completa con los valores reales de los archivos del repo (2026-12-04), con la lista de pendientes para el PR de versiones (sección 3.1) y la nota de Python (sección 3.2).
+- La tabla de la sección 3 se completa con los valores reales de los archivos del repo (2026-12-04), con la lista de pendientes para el PR de versiones (sección 3.1) y la nota de Python (sección 3.2). Corrección del 2026-12-05: Node 22.23.5 en `Frontend/.nvmrc` y Python 3.11.18 en `.python-version`.
 - Se agregan: la regla del contenido de ejemplo (sección 5.5), las imágenes sin usuario root (sección 6.4), la regla de Hadolint DL3008 (sección 6.2), `pip-audit` sobre `Preparador/` (sección 6.2), el plan B de SonarQube local (sección 7) y la instalación de Lefthook en Windows (sección 10).
 
 ---
@@ -92,10 +92,10 @@ La tabla muestra lo que dicen hoy los archivos del repo (revisado el 2026-12-04)
 | Backend | Spring Boot | 4.0.9 | `Backend/pom.xml` (parent `spring-boot-starter-parent`) | Sí |
 | Backend | jsoup | 1.23.2 | `Backend/pom.xml` (dependencia directa, fuera del BOM de Spring Boot) | Sí |
 | Backend | Build (Maven) | Maven 3.9.16, wrapper 3.3.4 | `Backend/.mvn/wrapper/maven-wrapper.properties` (se usa siempre `mvnw`) | Parcial: el Dockerfile y `compose.test.yaml` usan `mvn` de la imagen |
-| Frontend | Node | 22 (sin versión exacta) | Solo `Frontend/Dockerfile` (`node:22-alpine`); no existe `.nvmrc` | No |
+| Frontend | Node | 22.23.5 | `Frontend/.nvmrc` (lo usa el CI con `node-version-file`); `Frontend/Dockerfile` sigue con `node:22-alpine` | Parcial: el Dockerfile no fija la versión exacta |
 | Frontend | React, TypeScript, Vite | React 18.3.1, TypeScript 5.9.3, Vite 6.4.4 (resueltos por el lock) | `Frontend/package-lock.json`; `Frontend/package.json` usa `^` | Parcial: rangos en `package.json` |
 | Frontend | Prettier | 3.6.2 | `Frontend/package.json` | Sí |
-| Asistente | Python | 3.13.13 hoy; pasa a 3.11 exacta (sección 3.2) | `.python-version`; los Dockerfiles de backend y Preparador usan `python:3.12-slim-bookworm` | No (sección 3.2) |
+| Asistente | Python | 3.11.18 (sección 3.2) | `.python-version` (lo usa el CI con `python-version-file`); los Dockerfiles de backend y Preparador usan `python:3.12-slim-bookworm` | Parcial: los Dockerfiles siguen en 3.12 (sección 3.2) |
 | Asistente | FastAPI, LangChain | Sin versión; LangChain no está en el archivo | `Asistente/requirements.txt` | No |
 | Preparador | pdfplumber, pypdfium2, Pillow | 0.11.9, 5.14.0, 13.0.0 | `Preparador/requirements.txt` (`==`, sin hashes) | Parcial: sin hashes |
 | Base de datos | PostgreSQL + pgvector | `pgvector/pgvector:pg18` | `compose.yaml` | Parcial: sin digest |
@@ -120,8 +120,8 @@ Estos puntos no cumplen todavía la regla de oro. No se corrigen en PRs de funci
 
 | # | Pendiente | Archivo | Responsable |
 | --- | --- | --- | --- |
-| 1 | Python 3.11 exacta en `.python-version` | `.python-version` | I1 (PR `chore/version-python`, antes de E3) |
-| 2 | Quitar los rangos `^` y fijar las versiones exactas del lock; crear `.nvmrc` con la versión exacta de Node 22 | `Frontend/package.json`, `Frontend/.nvmrc` | I1 |
+| 1 | ~~Python 3.11 exacta en `.python-version`~~ Hecho: 3.11.18 | `.python-version` | I1 (PR `chore/version-python`) |
+| 2 | Quitar los rangos `^` y fijar las versiones exactas del lock (el `.nvmrc` con Node 22.23.5 ya existe) | `Frontend/package.json` | I1 |
 | 3 | Fijar por digest las imágenes `pgvector/pgvector:pg18`, `maven:3.9-eclipse-temurin-17`, `eclipse-temurin:17-jre-jammy`, `python:3.12-slim-bookworm`, `node:22-alpine` y la de Nginx | `compose.yaml`, `compose.test.yaml` y los Dockerfiles | I1 |
 | 4 | Usar el wrapper `mvnw` en el Dockerfile del backend y en `compose.test.yaml` | `Backend/Dockerfile`, `compose.test.yaml` | I1 |
 | 5 | Lock con versiones `==` y hashes para el asistente, incluido LangChain si I4 lo usa | `Asistente/requirements.txt` (o `uv.lock`) | I3 e I4 |
