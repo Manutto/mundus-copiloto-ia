@@ -12,6 +12,7 @@
 - [x] Pipeline de CI en `main` (PRs #1 a #7, 2026-12-05): jobs `calidad`, `seguridad` y `evaluacion` en verde.
 - [ ] En curso (I1): `chore/ci-imagen`, job `imagen` (backend y frontend, etiquetas OCI, Trivy y Dockle, sin publicar). Antes del merge, I1 decide qué hacer con los CVE del sistema y los hallazgos de Dockle que encontró en local. Después: `chore/ci-sonar` (cuando Manutto configure `SONAR_TOKEN`) y el ruleset `proteger-main` con `calidad`, `seguridad`, `evaluacion` e `imagen` obligatorios.
 - [ ] Después de E3 (I1): prueba de mutación (DAS 5.5 y 6.1.8), además de la evaluación nivel 2, el job `entrega` y la observabilidad.
+- [ ] Después de E3 (I1): el CI depende de Maven Central. El 2026-12-05 el push de `main` `d60d6c9` falló en `calidad` (E2E: no pudo descargar el parent POM de Spring Boot) y en `seguridad` (no resolvió el plugin `dependency`); el reintento de los jobs fallidos pasó. Evaluar reintentos de Maven (opción exacta por confirmar) o una caché compartida de `~/.m2` entre jobs.
 - [ ] Equipo: revisar el DAS y completar lo que les toca según su sección 13 (I3 set dorado y mini-corpus; I4 plantillas, proveedor `fake` y `Asistente/Dockerfile`; I5 presupuestos, precios y umbral de latencia; I6 casos de evaluación). El contenido de ejemplo vence el 16-12-2026.
 - [ ] Opcional E2: `GET /api/mundus/metricas/rechazos` (conteo por patrón) para la demo de inyección bloqueada.
 
