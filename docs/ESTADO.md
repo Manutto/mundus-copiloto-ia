@@ -57,6 +57,7 @@
   - Contraseña por defecto `"postgres"` en esos dos archivos (probable hotspot de Sonar).
   - Rutas por defecto a `output/`, que no está en el repo: `Asistente/rag/indexar.py:19` y `Preparador/json_to_vector.py:17`.
   - `Asistente/requirements.txt` sin versiones fijas (DAS, sección 3).
+    En el job `seguridad`, `pip-audit` lo revisa **solo en modo aviso** hasta que I3 entregue el lock con `==` y hashes; desde ese PR pasa a ser obligatorio. También exige `DB_PASSWORD` no vacío aunque la base use `trust` (el CI le pasa una clave aleatoria). (2026-12-05)
   - `buscar.py` lee el entorno y crea la conexión al importarse: hay que inyectar la conexión y el modelo para probar la recuperación (DAS 2.1 y 5.2).
   - `consulta_registro` se superpone con `generacion_registro` (I5, DAS sección 11) y no tiene `RULE` de solo inserción: acordar con I5 cuál queda.
   - `BusquedaSemantica*` (backend) no tiene pruebas.

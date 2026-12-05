@@ -1,5 +1,6 @@
 # Pipeline del Copiloto IA Mundus (DAS, sección 6). Jobs `calidad` (PR ci-calidad, más los pasos de
-# agentops) y `evaluacion` (PR ci-agentops); `seguridad`, `imagen` y `entrega` llegan en los PRs siguientes.
+# agentops), `evaluacion` (PR ci-agentops) y `seguridad` (PR ci-seguridad); `imagen` y `entrega` llegan
+# en los PRs siguientes.
 name: CI
 
 on:
@@ -10,6 +11,12 @@ on:
 
 permissions:
   contents: read
+
+# Versiones de las herramientas del job seguridad (DAS, sección 6.6). Se descargan del release oficial
+# y se verifica su sha256 con el archivo de checksums del mismo release.
+env:
+  GITLEAKS_VERSION: "8.30.1"
+  TRIVY_VERSION: "0.76.1"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -199,6 +206,141 @@ jobs:
             Frontend/coverage/
             eval/resultados/
             finops/
+
+  seguridad:
+    name: seguridad
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Corre en paralelo con calidad. Cada paso lleva if: !cancelled() para mostrar todos los problemas
+    # de una vez (DAS, sección 6.2).
+    steps:
+      - name: Descargar el código (historial completo, para Gitleaks)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # 0. Las actions fijadas por SHA deben coincidir con su tag (evita lo del PR #4).
+      - name: Actions · SHA fijados coinciden con su tag
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/verificar_shas_actions.py
+
+      # 1. Gitleaks sobre todo el historial, con el binario del release verificado por checksum.
+      - name: Gitleaks · instalar ${{ env.GITLEAKS_VERSION }} (checksum verificado)
+        if: ${{ !cancelled() }}
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          archivo="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -sSfLO "$base/$archivo"
+          curl -sSfLO "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " ${archivo}\$" "gitleaks_${GITLEAKS_VERSION}_checksums.txt" | sha256sum --check --strict
+          tar -xzf "$archivo" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Gitleaks · historial completo
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/reportes"
+          gitleaks git --redact --no-banner --exit-code 1 --report-format json --report-path "$RUNNER_TEMP/reportes/gitleaks.json" .
+
+      # 2. Archivos de asistentes de IA rastreados (DAS, sección 8).
+      - name: Archivos de asistentes de IA
+        if: ${{ !cancelled() }}
+        run: sh scripts/check-archivos-ia.sh
+
+      # 3. Dependencias: npm audit y pip-audit.
+      - name: Instalar Node
+        if: ${{ !cancelled() }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: Frontend/.nvmrc
+      - name: npm audit (high o más)
+        if: ${{ !cancelled() }}
+        working-directory: Frontend
+        run: npm audit --audit-level=high
+      - name: Instalar Python
+        if: ${{ !cancelled() }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: pip-audit · instalar (con hashes)
+        if: ${{ !cancelled() }}
+        run: python -m pip install --only-binary ':all:' --require-hashes -r scripts/requirements-seguridad.txt
+      - name: pip-audit · Preparador
+        if: ${{ !cancelled() }}
+        run: pip-audit --progress-spinner off -r Preparador/requirements.txt
+      - name: pip-audit · locks de scripts/ y del RAG
+        if: ${{ !cancelled() }}
+        # torch 2.15.0+cpu viene del índice de PyTorch y no está en PyPI: pip-audit lo informa como omitido.
+        run: |
+          pip-audit --progress-spinner off --require-hashes --disable-pip -r scripts/requirements.txt
+          pip-audit --progress-spinner off --require-hashes --disable-pip -r eval/rag/requirements-ci.txt
+      - name: pip-audit · Asistente (solo aviso hasta el lock de I3)
+        if: ${{ !cancelled() }}
+        # Asistente/requirements.txt no fija versiones (pendiente 5 del DAS): el resultado depende del día,
+        # así que solo avisa. Pasa a ser obligatorio cuando I3 e I4 entreguen el lock.
+        run: |
+          if ! pip-audit --progress-spinner off -r Asistente/requirements.txt; then
+            echo "::warning::pip-audit encontró problemas en Asistente/requirements.txt (modo aviso hasta el lock de I3)."
+          fi
+
+      # 4. Trivy fs. Primero se llena la caché de Maven: sin ella Trivy no resuelve el BOM de Spring Boot
+      #    y reporta 0 vulnerabilidades sin haber revisado nada.
+      - name: Instalar Java 17
+        if: ${{ !cancelled() }}
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Trivy · preparar la caché de Maven
+        if: ${{ !cancelled() }}
+        working-directory: Backend
+        run: ./mvnw -B -q dependency:resolve dependency:resolve-plugins
+      - name: Trivy · instalar ${{ env.TRIVY_VERSION }} (checksum verificado)
+        if: ${{ !cancelled() }}
+        run: |
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          archivo="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -sSfLO "$base/$archivo"
+          curl -sSfLO "$base/trivy_${TRIVY_VERSION}_checksums.txt"
+          grep " ${archivo}\$" "trivy_${TRIVY_VERSION}_checksums.txt" | sha256sum --check --strict
+          tar -xzf "$archivo" trivy
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Trivy · fs (vulnerabilidades, configuración y secretos)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/reportes"
+          estado=0
+          trivy fs --skip-version-check --no-progress --offline-scan \
+            --scanners vuln,misconfig,secret --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+            . 2>&1 | tee "$RUNNER_TEMP/reportes/trivy.txt" || estado=$?
+          # Si Trivy no pudo resolver versiones de Maven, el 0 no vale: falla.
+          if grep -E "WARN.*\[pom\]" "$RUNNER_TEMP/reportes/trivy.txt"; then
+            echo "::error::Trivy no pudo determinar versiones de dependencias Maven; el resultado no es confiable."
+            exit 1
+          fi
+          exit "$estado"
+
+      # 5. Hadolint sobre los Dockerfile (Backend, Frontend y Preparador).
+      - name: Hadolint
+        if: ${{ !cancelled() }}
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: Dockerfile
+          recursive: true
+
+      - name: Guardar reportes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: reportes-seguridad
+          retention-days: 7
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/reportes/
 
   evaluacion:
     name: evaluacion
