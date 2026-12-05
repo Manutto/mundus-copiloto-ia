@@ -8,8 +8,9 @@ Reúne lo que define el comportamiento del agente:
 - el hash del corpus RAG (CORPUS_HASH), o "no-disponible-en-ci".
 
 `version` es un hash corto de todo lo anterior salvo el SHA: dos generaciones con la misma
-versión usaron las mismas plantillas, modelos y corpus. En el PR ci-imagen-sonar el manifiesto
-entra a la imagen del asistente y sus datos van como etiquetas OCI.
+versión usaron las mismas plantillas, modelos y corpus. El job imagen pone esa versión como etiqueta
+OCI (mundus.agente.version) de las imágenes de backend y frontend; el manifiesto entrará a la imagen
+del asistente cuando exista (pendiente de I3 e I4).
 
 Uso: python scripts/generar_manifiesto.py --salida agente.json
 """
