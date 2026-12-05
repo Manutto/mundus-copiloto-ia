@@ -1,5 +1,5 @@
-# Pipeline del Copiloto IA Mundus (DAS, sección 6). Por ahora solo el job `calidad` (PR ci-calidad);
-# `seguridad`, `evaluacion`, `imagen` y `entrega` se agregan en los PRs siguientes.
+# Pipeline del Copiloto IA Mundus (DAS, sección 6). Jobs `calidad` (PR ci-calidad, más los pasos de
+# agentops) y `evaluacion` (PR ci-agentops); `seguridad`, `imagen` y `entrega` llegan en los PRs siguientes.
 name: CI
 
 on:
@@ -95,6 +95,80 @@ jobs:
       - name: Contratos · validar_ejemplos.py
         run: python docs/contratos/validar_ejemplos.py
 
+      # 5. Agentops (DAS 5.2 y 13): scripts con dependencias fijadas por hash, plantillas y contenido de ejemplo.
+      - name: Agentops · dependencias de scripts/ (con hashes)
+        run: python -m pip install --require-hashes -r scripts/requirements.txt
+      - name: Agentops · pruebas de scripts/
+        run: python -m pytest scripts/tests -q
+      - name: Agentops · validar plantillas de prompt
+        run: python scripts/validar_plantillas.py
+      - name: Agentops · contenido de ejemplo pendiente (DAS 13)
+        # Informa hasta el 11-12, avisa desde el 12-12 y falla desde el 16-12 (hora de Santiago).
+        run: |
+          hoy="$(TZ=America/Santiago date +%F)"
+          archivos="$(grep -rlE '^[[:space:]]*ejemplo:[[:space:]]*true|"ejemplo":[[:space:]]*true' \
+            Asistente/plantillas eval --exclude-dir=resultados || true)"
+          if [ -z "$archivos" ]; then
+            echo "Sin contenido de ejemplo."
+            exit 0
+          fi
+          lista="$(echo "$archivos" | tr '\n' ' ')"
+          if [[ "$hoy" < "2026-12-12" ]]; then
+            echo "::notice::Contenido de ejemplo por reemplazar: $lista"
+          elif [[ "$hoy" < "2026-12-16" ]]; then
+            echo "::warning::Contenido de ejemplo por reemplazar antes del 16-12: $lista"
+          else
+            echo "::error::Queda contenido de ejemplo después del 16-12: $lista"
+            exit 1
+          fi
+
+      # 6. FinOps (DAS 8): costo estimado contra el presupuesto y contra main.
+      - name: FinOps · descargar main para comparar
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.base_ref }}
+          path: base
+          persist-credentials: false
+      - name: FinOps · estimación de main
+        if: github.event_name == 'pull_request'
+        run: |
+          if [ -f base/scripts/estimar_costo.py ]; then
+            (cd base && python scripts/estimar_costo.py --salida "$GITHUB_WORKSPACE/finops/base.json") \
+              || echo "::warning::No se pudo estimar el costo de main; se compara sin base."
+          else
+            echo "main todavía no tiene estimar_costo.py; se compara sin base."
+          fi
+      - name: FinOps · estimar costo
+        env:
+          ETIQUETAS_PR: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: python scripts/estimar_costo.py --salida finops/estimacion.json --base finops/base.json
+
+      # 7. Recuperación del RAG con el mini-corpus y el set dorado (recall@5 >= 0,80 y MRR@5 >= 0,60).
+      #    Venv aparte con el lock temporal del RAG (torch para CPU) hasta que I3 e I4 entreguen el suyo.
+      - name: RAG · cache del modelo de embeddings
+        uses: actions/cache@55cc8345863c7cc4a3a43aa2ed8ba3f6d2b0bbe6 # v6.1.0
+        with:
+          path: ~/.cache/huggingface
+          key: hf-multilingual-e5-base-${{ hashFiles('eval/rag/requirements-ci.txt') }}
+      - name: RAG · dependencias (con hashes)
+        run: |
+          python -m venv "$RUNNER_TEMP/rag"
+          "$RUNNER_TEMP/rag/bin/python" -m pip install --require-hashes -r eval/rag/requirements-ci.txt
+      - name: RAG · prueba de recuperación
+        # Asistente/rag exige DB_PASSWORD no vacío; el servicio usa trust, así que basta una clave aleatoria.
+        env:
+          RAG_BD_DESECHABLE: "1"
+          DB_HOST: 127.0.0.1
+          DB_PORT: "5432"
+          DB_NAME: mundus
+          DB_USER: postgres
+        run: |
+          DB_PASSWORD="$(openssl rand -hex 16)"
+          echo "::add-mask::$DB_PASSWORD"
+          export DB_PASSWORD
+          "$RUNNER_TEMP/rag/bin/python" -m pytest Asistente/tests -q
+
       # 9. E2E con Docker: el mismo comando que se usa en local, con una clave aleatoria por ejecución.
       - name: E2E · clave temporal de la base
         run: |
@@ -123,3 +197,85 @@ jobs:
             Backend/target/site/jacoco/
             Backend/target/surefire-reports/
             Frontend/coverage/
+            eval/resultados/
+            finops/
+
+  evaluacion:
+    name: evaluacion
+    needs: calidad
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      LLM_PROVEEDOR: fake
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782
+        env:
+          POSTGRES_DB: mundus
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mundus"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instalar Java 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Backend · empaquetar
+        working-directory: Backend
+        run: ./mvnw -B -DskipTests package
+      - name: Backend · levantar en segundo plano
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/mundus
+          DB_USER: postgres
+          DB_PASSWORD: ""
+        run: |
+          nohup java -jar Backend/target/backend.jar > "$RUNNER_TEMP/backend.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            if curl -sf -o /dev/null http://localhost:8080/api/mundus/proyectos; then exit 0; fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/backend.log"
+          exit 1
+      - name: Instalar Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: Dependencias de scripts/ (con hashes)
+        run: python -m pip install --require-hashes -r scripts/requirements.txt
+      - name: Nivel 1 · regla transitoria D26
+        # Word, Excel y registro se vuelven obligatorios cuando el asistente expone /llm o desde el 16-12.
+        run: |
+          hoy="$(TZ=America/Santiago date +%F)"
+          if grep -rqs --include='*.py' '"/llm' Asistente || [[ ! "$hoy" < "2026-12-16" ]]; then
+            echo "NIVEL1_COMPLETO=1" >> "$GITHUB_ENV"
+            echo "Nivel 1 completo (D26)."
+          else
+            echo "Nivel 1 parcial (D26): Word, Excel y registro quedan pendientes."
+          fi
+      - name: Nivel 1 · evaluar casos
+        run: python scripts/evaluar_nivel1.py --api http://localhost:8080
+      - name: Manifiesto del agente
+        if: always()
+        run: python scripts/generar_manifiesto.py --salida agente.json
+      - name: Guardar resultados
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: evaluacion
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            eval/resultados/
+            agente.json
