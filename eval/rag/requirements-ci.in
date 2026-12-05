@@ -1,0 +1,8 @@
+# TEMPORAL: dependencias de la prueba de recuperación del RAG en el CI (Linux x86_64, torch para CPU).
+# Se reemplaza por el lock del asistente cuando I3 e I4 lo entreguen (DAS, sección 3.1, pendiente 5).
+sentence-transformers==6.3.0
+torch==2.15.0
+psycopg[binary]==3.3.9
+pgvector==0.5.1
+python-dotenv==1.2.4
+pytest==9.2.0
