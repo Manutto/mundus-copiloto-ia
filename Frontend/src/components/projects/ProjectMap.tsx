@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { safeExternalUrl, type Bounds, type Project } from '../../api';
@@ -30,8 +30,11 @@ export default function ProjectMap({
   const boundsFn = useRef(onBoundsChange);
   const drawingFn = useRef(onDrawingChange);
   const markerList = useRef<L.CircleMarker[]>([]);
-  boundsFn.current = onBoundsChange;
-  drawingFn.current = onDrawingChange;
+  // Los callbacks más recientes se guardan después de cada render, no durante el render.
+  useLayoutEffect(() => {
+    boundsFn.current = onBoundsChange;
+    drawingFn.current = onDrawingChange;
+  });
   useEffect(() => {
     if (!container.current) return;
     const m = L.map(container.current, { zoomControl: false }).setView([-33.45, -70.65], 11);

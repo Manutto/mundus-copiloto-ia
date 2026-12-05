@@ -18,23 +18,26 @@ export default function Monitoring() {
   const [error, setError] = useState('');
   const [running, setRunning] = useState('');
   const [success, setSuccess] = useState('');
-  const load = async () => {
+  // Pide los historiales y cambia el estado solo cuando llega la respuesta.
+  const consultar = () =>
+    Promise.allSettled([api<SyncRecord[]>(routes.syncs), api<PdfBatch[]>(routes.batches)]).then(
+      (res) => {
+        if (res[0].status === 'fulfilled') setSync(res[0].value);
+        if (res[1].status === 'fulfilled') setBatches(res[1].value);
+        if (res.some((r) => r.status === 'rejected'))
+          setError(
+            'No se pudo obtener uno o ambos historiales. Comprueba que Spring Boot y PostgreSQL estén activos.',
+          );
+        setLoading(false);
+      },
+    );
+  const load = () => {
     setLoading(true);
     setError('');
-    const res = await Promise.allSettled([
-      api<SyncRecord[]>(routes.syncs),
-      api<PdfBatch[]>(routes.batches),
-    ]);
-    if (res[0].status === 'fulfilled') setSync(res[0].value);
-    if (res[1].status === 'fulfilled') setBatches(res[1].value);
-    if (res.some((r) => r.status === 'rejected'))
-      setError(
-        'No se pudo obtener uno o ambos historiales. Comprueba que Spring Boot y PostgreSQL estén activos.',
-      );
-    setLoading(false);
+    return consultar();
   };
   useEffect(() => {
-    void load();
+    void consultar();
   }, []);
   const action = async (name: string, url: string) => {
     if (

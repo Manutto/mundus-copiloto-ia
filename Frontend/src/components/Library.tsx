@@ -46,13 +46,13 @@ export default function Library({
       ),
     [docs, filter, quality, term],
   );
-  useEffect(() => {
-    if (
-      docs.length &&
-      (!selected || !docs.some((d) => `${d.tipo_documento}/${d.id_documento}` === selected))
-    )
-      setSelected(`${docs[0].tipo_documento}/${docs[0].id_documento}`);
-  }, [docs, selected]);
+  // Si no hay documento elegido (o ya no está en la lista), se elige el primero durante el render
+  // (patrón de React para ajustar el estado cuando cambia un valor), no dentro de un efecto.
+  if (
+    docs.length &&
+    (!selected || !docs.some((d) => `${d.tipo_documento}/${d.id_documento}` === selected))
+  )
+    setSelected(`${docs[0].tipo_documento}/${docs[0].id_documento}`);
   const active = docs.find((d) => `${d.tipo_documento}/${d.id_documento}` === selected);
   const selectDoc = (d: DocumentSummary) => {
     const k = `${d.tipo_documento}/${d.id_documento}`;

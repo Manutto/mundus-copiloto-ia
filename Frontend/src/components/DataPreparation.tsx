@@ -40,6 +40,16 @@ export default function DataPreparation() {
   const [matrixNote, setMatrixNote] = useState('');
   const running = tasks.some(active);
   const refresh = useCallback(() => setRevision((x) => x + 1), []);
+  // Al cambiar el proyecto elegido o al refrescar, se limpian el detalle y la matriz durante el
+  // render (patrón de React para ajustar el estado cuando cambia un valor), no dentro del efecto.
+  const vista = `${selected}|${revision}`;
+  const [vistaPrevia, setVistaPrevia] = useState(vista);
+  if (vista !== vistaPrevia) {
+    setVistaPrevia(vista);
+    setDetail(null);
+    setMatrix(null);
+    setMatrixNote('');
+  }
   useEffect(() => {
     const controller = new AbortController();
     const options = { signal: controller.signal };
@@ -67,7 +77,6 @@ export default function DataPreparation() {
     return () => clearInterval(timer);
   }, [running, refresh]);
   useEffect(() => {
-    setDetail(null);
     if (!selected) return;
     const c = new AbortController();
     void api<{ documentos: SourceDocument[]; evidencias_pas: PermitEvidence[] }>(
@@ -83,8 +92,6 @@ export default function DataPreparation() {
     return () => c.abort();
   }, [selected, revision]);
   useEffect(() => {
-    setMatrix(null);
-    setMatrixNote('');
     if (!selected) return;
     const c = new AbortController();
     void api<PermitMatrixData>(`${base}/proyectos/${selected}/matriz-permisos`, {
