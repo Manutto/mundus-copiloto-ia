@@ -1,0 +1,6 @@
+# Dependencias de los scripts del pipeline (DAS, secciones 5 y 12).
+# El lock con hashes es requirements.txt; se regenera con el comando de su encabezado.
+PyYAML==6.0.4
+pytest==9.2.0
+python-docx==1.2.0
+openpyxl==3.1.5
