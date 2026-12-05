@@ -1,0 +1,24 @@
+# Archivos de asistentes de IA de los desarrolladores: no se suben al repo (DAS, sección 8).
+# Misma sintaxis que .gitignore. Esta lista y la sección del .gitignore deben ser iguales
+# (lo comprueba scripts/tests/test_check_archivos_ia.py). Las plantillas del producto
+# (Asistente/plantillas/) no son archivos de asistentes y sí se versionan.
+CLAUDE.md
+CLAUDE.local.md
+**/CLAUDE.md
+.claude/
+AGENTS.md
+GEMINI.md
+.gemini/
+.cursor/
+.cursorrules
+.windsurfrules
+.windsurf/
+.continue/
+.aider*
+.github/copilot-instructions.md
+.github/instructions/
+.github/prompts/
+*.prompt.md
+PROMPT*.md
+prompts/
+notas-personales/
