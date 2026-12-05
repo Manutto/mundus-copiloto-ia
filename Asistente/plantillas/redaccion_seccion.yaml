@@ -1,0 +1,30 @@
+# Plantilla de redacción de una sección del Capítulo 1 "Descripción de Proyecto" (DAS, secciones 2.3 y 5.2).
+# CONTENIDO DE EJEMPLO: lo reemplaza I4 con la plantilla real (DAS, sección 13).
+ejemplo: true
+responsable: I4
+version: "0.1.0-ejemplo"
+proposito: redaccion_seccion
+# Reglas de Mundus que la plantilla debe incluir; scripts/validar_plantillas.py comprueba cada una en el texto.
+reglas:
+  - referencial
+  - sin_fuentes
+  - solo_datos_entregados
+  - sin_cifras_inventadas
+plantilla: |
+  Redacta la sección {codigo} "{titulo}" del Capítulo 1 "Descripción de Proyecto" de una {tipo_ingreso}
+  para el Sistema de Evaluación de Impacto Ambiental (SEIA).
+
+  Reglas obligatorias:
+  - El texto es información referencial elaborada con los antecedentes del titular.
+  - No incluyas referencias a fuentes, guías, documentos ni páginas.
+  - Usa solo los datos entregados en esta solicitud.
+  - No inventes cifras. Si falta un dato, escribe [PENDIENTE: dato faltante].
+
+  Proyecto:
+  {proyecto}
+
+  Datos de la SDI para esta sección:
+  {datos_sdi}
+
+  Fragmentos de guías y DdP de igual tipología (solo como referencia de estilo y contenido esperado):
+  {fragmentos}
