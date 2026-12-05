@@ -234,8 +234,8 @@ jobs:
           base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
           archivo="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           cd "$RUNNER_TEMP"
-          curl -sSfLO "$base/$archivo"
-          curl -sSfLO "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          curl --proto '=https' --tlsv1.2 -sSfLO "$base/$archivo"
+          curl --proto '=https' --tlsv1.2 -sSfLO "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
           grep " ${archivo}\$" "gitleaks_${GITLEAKS_VERSION}_checksums.txt" | sha256sum --check --strict
           tar -xzf "$archivo" gitleaks
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
@@ -305,8 +305,8 @@ jobs:
           base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
           archivo="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
           cd "$RUNNER_TEMP"
-          curl -sSfLO "$base/$archivo"
-          curl -sSfLO "$base/trivy_${TRIVY_VERSION}_checksums.txt"
+          curl --proto '=https' --tlsv1.2 -sSfLO "$base/$archivo"
+          curl --proto '=https' --tlsv1.2 -sSfLO "$base/trivy_${TRIVY_VERSION}_checksums.txt"
           grep " ${archivo}\$" "trivy_${TRIVY_VERSION}_checksums.txt" | sha256sum --check --strict
           tar -xzf "$archivo" trivy
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
