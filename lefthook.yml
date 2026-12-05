@@ -1,0 +1,27 @@
+# Hooks locales de Git (DAS, sección 10). Instalación en docs/CONTRIBUIR.md ("Hooks locales").
+# Se instalan con lefthook 2.2.2 (npm install -g lefthook@2.2.2) y después `lefthook install`.
+# Ninguno modifica archivos: solo revisan y, si algo falla, detienen el commit o el push.
+
+pre-commit:
+  parallel: true
+  commands:
+    prettier:
+      # Solo revisa (--check) los archivos del frontend que están en el stage; no reformatea nada.
+      root: "Frontend/"
+      run: npx --no-install prettier --check --ignore-unknown {staged_files}
+    gitleaks:
+      run: gitleaks git --pre-commit --staged --redact --no-banner .
+    archivos-ia:
+      run: sh scripts/check-archivos-ia.sh --staged
+    plantillas:
+      glob: "{Asistente/plantillas/**,eval/casos/**,eval/presupuestos.yaml,eval/rag/corpus_prueba.jsonl,docs/contratos/**,scripts/agente_comun.py,scripts/validar_plantillas.py}"
+      run: python scripts/validar_plantillas.py
+
+pre-push:
+  parallel: true
+  commands:
+    pruebas-scripts:
+      run: python -m pytest scripts/tests -q
+    vitest:
+      root: "Frontend/"
+      run: npm run test
