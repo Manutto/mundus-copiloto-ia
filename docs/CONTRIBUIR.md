@@ -49,6 +49,69 @@ Fuentes del RAG: las guías del SEA y las DdP de proyectos de igual tipología, 
 
 Mantén estos archivos breves y factuales. Si `docs/ESTADO.md` supera unas 150 líneas, resume lo antiguo en la sección "Historial".
 
+## Primer arranque y datos
+
+Pasos para dejar el sistema funcionando en un equipo nuevo, con PowerShell desde la raíz del repo. Los tiempos marcados "por confirmar" todavía no se han medido: quien haga el primer arranque completo los anota en esta tabla.
+
+### 1. Crear el `.env`
+
+```powershell
+Copy-Item .env.example .env
+notepad .env
+```
+
+- Define `DB_PASSWORD` con una clave local tuya. Es la única variable obligatoria; las demás tienen valor por defecto.
+- Si el puerto 5433 está ocupado, cambia `DB_PORT`. Si el 8080 está ocupado, cambia `FRONTEND_PORT`.
+- `.env` no se sube al repo ni se comparte por chat.
+
+### 2. Levantar con Docker
+
+Abre Docker Desktop (contenedores Linux) y ejecuta:
+
+```powershell
+docker compose up --build -d --wait
+```
+
+- La primera vez se construyen las imágenes y se descargan Maven, npm y las imágenes base, así que necesita Internet.
+- Abre http://localhost:8080/app/. La API queda en http://localhost:8081.
+- `docker compose down` apaga el sistema y conserva la base. `down -v` **borra la base local**: úsalo solo si quieres partir de cero o si el backend falla con "password authentication failed".
+- La base parte vacía, pero con el esquema creado (`schema.sql`), incluida la tabla `rag_fragmento` del RAG.
+
+### 3. Poblar la base desde Sincronizaciones
+
+En la app, abre **Sincronizaciones** → **Acciones manuales** y ejecuta en este orden. Cada botón pide confirmación y descarga información de `sea.gob.cl`.
+
+| Paso | Botón | Qué hace | Tiempo |
+| --- | --- | --- | --- |
+| 1 | **Revisar Excel ahora** | Descarga el Excel del catálogo de guías del SEA y registra las guías y criterios. El resultado aparece en "Historial del índice Excel". | Por confirmar |
+| 2 | **PDF pendientes** | Inicia un lote que descarga los PDF del catálogo que todavía no están en la base. Avanza en segundo plano: revisa el historial de lotes con **Actualizar**. Al terminar, inicia la preparación. | Por confirmar (son unos 93 PDF) |
+| 3 | **Preparar versiones pendientes** | Limpia y fragmenta las versiones de PDF que quedaron sin preparar. Úsalo solo si el paso 2 dejó versiones pendientes. | Por confirmar |
+
+- Las tareas programadas (Excel diario a las 04:00, PDF los domingos a las 05:00 y preparación diaria a las 06:30, hora de Santiago) solo corren con el backend encendido. Se desactivan con `SEA_GUIAS_PROGRAMACION_HABILITADA=false` en `.env`.
+- Lo que se prepara aquí se ve en **Biblioteca SEA**.
+
+### 4. Cargar el corpus del RAG
+
+El paquete de fragmentos (`fragmentos.jsonl`, unos 11.229 fragmentos de 93 PDF) no está en el repo: se comparte por el canal privado del equipo.
+
+1. Cópialo en `output/ingesta/2026-10-20-final/fragmentos.jsonl`, en la raíz del repo. `output/` está en `.gitignore`.
+2. Indexa los fragmentos en `rag_fragmento` con el script de I3, desde `Asistente/`:
+
+```powershell
+cd Asistente
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+$env:DB_PORT = '5433'   # el puerto de DB_PORT en tu .env
+# Configura DB_PASS en esta terminal con el mismo valor de DB_PASSWORD (ver la nota).
+python rag\indexar.py --archivo ..\output\ingesta\2026-10-20-final\fragmentos.jsonl
+```
+
+- La primera ejecución descarga el modelo `intfloat/multilingual-e5-base`, así que necesita Internet. Tiempo de indexación: por confirmar.
+- Para probar con pocos fragmentos, agrega `--limite 200`.
+- Para comprobar la búsqueda: `python rag\buscar.py "vida útil del proyecto" --top-k 5`.
+- **Nota:** mientras I3 corrige el bug, `indexar.py` lee `DB_PASS` y no `DB_PASSWORD` (pendiente en `docs/ESTADO.md`). Si no defines `DB_PASS`, usa `postgres` y falla la autenticación. No escribas la clave en ningún archivo del repo.
+
 ## Comandos (Windows PowerShell)
 - Todo el sistema: `docker compose up --build -d --wait` (app en http://localhost:8080/app/, API en :8081).
 - Pruebas del backend: `docker compose -p mundus-tests -f compose.yaml -f compose.test.yaml run --rm tests` (no publica puertos), o `.\mvnw.cmd test` dentro de `Backend/`.
