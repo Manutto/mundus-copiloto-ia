@@ -147,7 +147,7 @@ jobs:
       # 7. Recuperación del RAG con el mini-corpus y el set dorado (recall@5 >= 0,80 y MRR@5 >= 0,60).
       #    Venv aparte con el lock temporal del RAG (torch para CPU) hasta que I3 e I4 entreguen el suyo.
       - name: RAG · cache del modelo de embeddings
-        uses: actions/cache@55cc8345863c7cc4a3a43aa2ed8ba3f6d2b0bbe6 # v6.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/huggingface
           key: hf-multilingual-e5-base-${{ hashFiles('eval/rag/requirements-ci.txt') }}
