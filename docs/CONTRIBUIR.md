@@ -51,7 +51,7 @@ Mantén estos archivos breves y factuales. Si `docs/ESTADO.md` supera unas 150 l
 
 ## Primer arranque y datos
 
-Pasos para dejar el sistema funcionando en un equipo nuevo, con PowerShell desde la raíz del repo. Los tiempos marcados "por confirmar" todavía no se han medido: quien haga el primer arranque completo los anota en esta tabla.
+Pasos para dejar el sistema funcionando en un equipo nuevo, con PowerShell desde la raíz del repo. Los tiempos del paso 3 se midieron el 2026-12-05 con Docker Desktop en un notebook y dependen de la conexión con `sea.gob.cl`. Los marcados "por confirmar" todavía no se han medido: quien los mida los anota aquí.
 
 ### 1. Crear el `.env`
 
@@ -83,12 +83,13 @@ En la app, abre **Sincronizaciones** → **Acciones manuales** y ejecuta en este
 
 | Paso | Botón | Qué hace | Tiempo |
 | --- | --- | --- | --- |
-| 1 | **Revisar Excel ahora** | Descarga el Excel del catálogo de guías del SEA y registra las guías y criterios. El resultado aparece en "Historial del índice Excel". | Por confirmar |
-| 2 | **PDF pendientes** | Inicia un lote que descarga los PDF del catálogo que todavía no están en la base. Avanza en segundo plano: revisa el historial de lotes con **Actualizar**. Al terminar, inicia la preparación. | Por confirmar (son unos 93 PDF) |
-| 3 | **Preparar versiones pendientes** | Limpia y fragmenta las versiones de PDF que quedaron sin preparar. Úsalo solo si el paso 2 dejó versiones pendientes. | Por confirmar |
+| 1 | **Revisar Excel ahora** | Descarga el Excel del catálogo de guías del SEA y registra las guías y criterios. El resultado aparece en "Historial del índice Excel". | 8,6 s (91 registros) |
+| 2 | **PDF pendientes** | Inicia un lote que descarga los PDF del catálogo que todavía no están en la base. Avanza en segundo plano: revisa el historial de lotes con **Actualizar**. Al terminar, inicia la preparación. | 5 min 38 s (91 PDF) |
+| 3 | **Preparar versiones pendientes** | Limpia y fragmenta las versiones de PDF que quedaron sin preparar. Úsalo solo si el paso 2 dejó versiones pendientes. | 26 s (91 versiones, la que inicia el paso 2) |
 
 - Las tareas programadas (Excel diario a las 04:00, PDF los domingos a las 05:00 y preparación diaria a las 06:30, hora de Santiago) solo corren con el backend encendido. Se desactivan con `SEA_GUIAS_PROGRAMACION_HABILITADA=false` en `.env`.
 - Lo que se prepara aquí se ve en **Biblioteca SEA**.
+- Estos tres pasos usan solo Java (PDFBox). El OCR con tesseract (Preparador) corre aparte, en **Preparación de datos**, cuando se prepara una guía con OCR: 12 páginas tomaron 26 s (medido con la GUIA 53, páginas 1 a 12, dos de ellas por OCR).
 
 ### 4. Cargar el corpus del RAG
 

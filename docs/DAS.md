@@ -89,14 +89,15 @@ La tabla muestra lo que dicen hoy los archivos del repo (revisado el 2026-12-04)
 | Capa | Tecnología | Versión fijada | Dónde se fija | Cumple la regla |
 | --- | --- | --- | --- | --- |
 | Backend | Java | 17 | `Backend/pom.xml` (`java.version`); `Backend/Dockerfile` (`maven:3.9-eclipse-temurin-17` y `eclipse-temurin:17-jre-jammy`) | Parcial: imágenes sin digest |
-| Backend | Spring Boot | 4.0.8 | `Backend/pom.xml` (parent `spring-boot-starter-parent`) | Sí |
+| Backend | Spring Boot | 4.0.9 | `Backend/pom.xml` (parent `spring-boot-starter-parent`) | Sí |
+| Backend | jsoup | 1.23.2 | `Backend/pom.xml` (dependencia directa, fuera del BOM de Spring Boot) | Sí |
 | Backend | Build (Maven) | Maven 3.9.16, wrapper 3.3.4 | `Backend/.mvn/wrapper/maven-wrapper.properties` (se usa siempre `mvnw`) | Parcial: el Dockerfile y `compose.test.yaml` usan `mvn` de la imagen |
 | Frontend | Node | 22 (sin versión exacta) | Solo `Frontend/Dockerfile` (`node:22-alpine`); no existe `.nvmrc` | No |
 | Frontend | React, TypeScript, Vite | React 18.3.1, TypeScript 5.9.3, Vite 6.4.4 (resueltos por el lock) | `Frontend/package-lock.json`; `Frontend/package.json` usa `^` | Parcial: rangos en `package.json` |
 | Frontend | Prettier | 3.6.2 | `Frontend/package.json` | Sí |
 | Asistente | Python | 3.13.13 hoy; pasa a 3.11 exacta (sección 3.2) | `.python-version`; los Dockerfiles de backend y Preparador usan `python:3.12-slim-bookworm` | No (sección 3.2) |
 | Asistente | FastAPI, LangChain | Sin versión; LangChain no está en el archivo | `Asistente/requirements.txt` | No |
-| Preparador | pdfplumber, pypdfium2, Pillow | 0.11.9, 5.14.0, 12.3.0 | `Preparador/requirements.txt` (`==`, sin hashes) | Parcial: sin hashes |
+| Preparador | pdfplumber, pypdfium2, Pillow | 0.11.9, 5.14.0, 13.0.0 | `Preparador/requirements.txt` (`==`, sin hashes) | Parcial: sin hashes |
 | Base de datos | PostgreSQL + pgvector | `pgvector/pgvector:pg18` | `compose.yaml` | Parcial: sin digest |
 | IA | Embeddings | `intfloat/multilingual-e5-base` (768 dim.) | configuración del asistente (I3) | Parcial: revisión del modelo sin fijar |
 | IA | LLM principal | Lo define I4 | configuración del asistente | Pendiente |
@@ -328,7 +329,7 @@ Tiene `needs: [calidad, seguridad, evaluacion]`.
    - el hash del corpus RAG (si está disponible en el entorno; si no, `"no-disponible-en-ci"`).
 2. Construye las imágenes `backend`, `frontend` y `asistente`. El manifiesto entra a la imagen del asistente y sus datos van como etiquetas OCI (`org.opencontainers.image.revision` y `mundus.agente.version`).
 3. Trivy revisa cada imagen (`HIGH,CRITICAL`).
-4. Dockle revisa buenas prácticas: usuario no root y sin secretos en las capas. **Ninguna imagen corre como root:** el backend usa el usuario `mundus` y el frontend pasa a `nginx-unprivileged` (puerto 8080 dentro del contenedor; en el host sigue `FRONTEND_PORT`, 8080 por defecto).
+4. Dockle revisa buenas prácticas: usuario no root y sin secretos en las capas. **Ninguna imagen corre como root:** el backend usa el usuario `mundus` y el frontend usa `nginx:stable-alpine` con el usuario `nginx` (uid 101) y escucha en el puerto 8080 dentro del contenedor; en el host sigue `FRONTEND_PORT`, 8080 por defecto.
 
 El asistente expone el manifiesto en `GET /version`, y cada generación guarda la versión del agente junto al pre-informe (sección 4, regla 5).
 
