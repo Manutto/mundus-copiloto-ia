@@ -239,7 +239,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--api", default="http://localhost:8080")
     parser.add_argument("--completo", action="store_true", default=os.getenv("NIVEL1_COMPLETO") == "1")
-    parser.add_argument("--salida", type=Path, default=ac.RAIZ / "eval" / "resultados" / "nivel1.json")
+    parser.add_argument("--salida", type=ac.ruta_en_repo, default=ac.RAIZ / "eval" / "resultados" / "nivel1.json")
     args = parser.parse_args(argv)
 
     resultados = [evaluar_caso(args.api.rstrip("/"), caso, args.completo) for caso in ac.casos()]
