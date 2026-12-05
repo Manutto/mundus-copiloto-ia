@@ -113,6 +113,33 @@ python rag\indexar.py --archivo ..\output\ingesta\2026-10-20-final\fragmentos.js
 - Para comprobar la búsqueda: `python rag\buscar.py "vida útil del proyecto" --top-k 5`.
 - **Nota:** mientras I3 corrige el bug, `indexar.py` lee `DB_PASS` y no `DB_PASSWORD` (pendiente en `docs/ESTADO.md`). Si no defines `DB_PASS`, usa `postgres` y falla la autenticación. No escribas la clave en ningún archivo del repo.
 
+## Hooks locales (lefthook)
+
+Los hooks revisan cada commit y cada push antes de que lleguen a GitHub (DAS, sección 10). No modifican archivos: si algo falla, detienen la operación y dicen qué corregir.
+
+| Hook | Qué revisa |
+| --- | --- |
+| pre-commit | Prettier (`--check`) en los archivos de `Frontend/` que están en el stage; Gitleaks sobre el stage; archivos de asistentes de IA (`scripts/check-archivos-ia.sh --staged`); `validar_plantillas.py` si el stage toca plantillas, casos, presupuestos, el mini-corpus o los contratos |
+| pre-push | Pruebas de `scripts/` (pytest) y Vitest del frontend |
+
+Instalación en Windows, una vez por equipo, con PowerShell desde la raíz del repo:
+
+```powershell
+npm install -g lefthook@2.2.2
+winget install --id Gitleaks.Gitleaks --version 8.30.1 -e
+cd Frontend; npm ci; cd ..
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --only-binary ':all:' --require-hashes -r scripts\requirements.txt
+lefthook install
+```
+
+- Los hooks usan el `python` que esté activo: activa `.venv` en la terminal desde la que haces commit (o en la de VS Code).
+- `check-archivos-ia.sh` corre con el `sh` de Git for Windows; no hay que instalar nada más.
+- Si `winget` no tiene la versión 8.30.1, descarga `gitleaks_8.30.1_windows_x64.zip` del release oficial y deja `gitleaks.exe` en una carpeta del `PATH`.
+- `lefthook install` solo escribe en `.git/hooks`. Para quitarlos: `lefthook uninstall`.
+- Saltarse un hook con `--no-verify` no evita nada: el job `seguridad` del CI corre las mismas revisiones sobre todo el repo.
+
 ## Comandos (Windows PowerShell)
 - Todo el sistema: `docker compose up --build -d --wait` (app en http://localhost:8080/app/, API en :8081).
 - Pruebas del backend: `docker compose -p mundus-tests -f compose.yaml -f compose.test.yaml run --rm tests` (no publica puertos), o `.\mvnw.cmd test` dentro de `Backend/`.

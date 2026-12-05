@@ -10,12 +10,15 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -DskipTests package
 FROM eclipse-temurin:17-jre-jammy AS java-runtime
 
 FROM python:3.12-slim-bookworm
+# Excepción DL3008 (DAS, sección 6.2): tesseract y sus idiomas solo se instalan con apt en esta imagen;
+# fijar versiones de Debian rompe el build cuando el mirror retira la versión.
+# hadolint ignore=DL3008
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates curl fontconfig fonts-dejavu-core libstdc++6 zlib1g \
         tesseract-ocr tesseract-ocr-spa tesseract-ocr-eng \
     && rm -rf /var/lib/apt/lists/* \
-    && groupadd --system mundus \
-    && useradd --system --create-home --gid mundus mundus
+    && groupadd --system --gid 10001 mundus \
+    && useradd --system --create-home --uid 10001 --gid mundus mundus
 
 ENV JAVA_HOME=/opt/java/openjdk
 ENV PATH="${JAVA_HOME}/bin:${PATH}"
@@ -27,7 +30,8 @@ RUN pip install --no-cache-dir -r /app/preparador/requirements.txt
 COPY Preparador/extractor.py /app/preparador/extractor.py
 COPY --from=build --chown=mundus:mundus /workspace/target/backend.jar app.jar
 
-USER mundus
+# uid numérico (Hadolint DL3066): el usuario mundus tiene uid y gid 10001.
+USER 10001
 # Java y el OCR comparten recursos del contenedor. Se reserva memoria para Python.
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=50 -Djava.awt.headless=true"
 ENV PREPARADOR_PYTHON=python

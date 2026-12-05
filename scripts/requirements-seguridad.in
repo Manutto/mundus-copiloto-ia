@@ -1,0 +1,5 @@
+# Herramientas del job seguridad (DAS, sección 6.2). TEMPORAL: pip-audit se fija aquí hasta que exista
+# el lock de desarrollo del asistente (pendiente 5 de la sección 3.1). Se compila con uv:
+# uv pip compile scripts/requirements-seguridad.in --generate-hashes --python-version 3.11 \
+#   --python-platform x86_64-manylinux_2_28 --exclude-newer 2026-11-21T00:00:00Z -o scripts/requirements-seguridad.txt
+pip-audit==2.10.1
