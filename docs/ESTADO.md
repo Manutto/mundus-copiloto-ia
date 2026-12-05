@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 2026-12-04 · Sprint hacia E3 (2026-12-18). Las reglas técnicas están en `docs/DAS.md` y la forma de trabajo en `docs/CONTRIBUIR.md`.
+Última actualización: 2026-12-05 · Sprint hacia E3 (2026-12-18). Las reglas técnicas están en `docs/DAS.md` y la forma de trabajo en `docs/CONTRIBUIR.md`.
 
 ## Ahora (Integrante 1)
 - [x] Día 1: contratos C1–C4 publicados en `docs/contratos/` con ejemplos validados (2026-11-28).
@@ -9,7 +9,11 @@
 - [ ] Siguiente: avisar a I6 que puede reutilizar `services/mundus.ts` (ErrorMundus conserva `errores`) y `types/mundus.ts`.
 - [x] `.gitattributes` con `eol=lf` en la raíz (2026-12-04): `npm run format:check` ya no falla en Windows por CRLF.
 - [x] DAS 1.1 en `docs/DAS.md` (2026-12-04, PR `docs/das`): tabla de versiones real, pendientes de versiones (DAS 3.1), nota de Python (DAS 3.2), AgentOps y FinOps. Decisiones D24 y D25. Falta la aprobación del equipo.
-- [ ] Siguiente (I1): pipeline de CI por etapas: `chore/version-python` (3.11) → `ci-calidad` → `ci-agentops` → `ci-seguridad` → `ci-imagen-sonar`. El ruleset de `main` se activa cuando `main` esté en verde.
+- [x] Pipeline de CI en `main` (PRs #1 a #7, 2026-12-05): jobs `calidad`, `seguridad` y `evaluacion` en verde.
+- [ ] En curso (I1): `chore/ci-imagen`, job `imagen` (backend y frontend, etiquetas OCI, Trivy y Dockle, sin publicar). Antes del merge, I1 decide qué hacer con los CVE del sistema y los hallazgos de Dockle que encontró en local. Después: `chore/ci-sonar` (cuando Manutto configure `SONAR_TOKEN`) y el ruleset `proteger-main` con `calidad`, `seguridad`, `evaluacion` e `imagen` obligatorios.
+- [ ] **2026-12-06 (I1), antes del vencimiento del 2026-12-07:** subir `filelock` de 4.2.12 a 4.3.0 o más, con hashes, en `eval/rag/requirements-ci.txt` y `scripts/requirements-seguridad.txt`, y quitar los `--ignore-vuln` del paso de pip-audit (DAS 6.2, punto 6). Desde el 2026-12-07 el job `seguridad` falla hasta hacerlo.
+- [ ] Después de E3 (I1): prueba de mutación (DAS 5.5 y 6.1.8), además de la evaluación nivel 2, el job `entrega` y la observabilidad.
+- [ ] Después de E3 (I1): el CI depende de Maven Central. El 2026-12-05 el push de `main` `d60d6c9` falló en `calidad` (E2E: no pudo descargar el parent POM de Spring Boot) y en `seguridad` (no resolvió el plugin `dependency`); el reintento de los jobs fallidos pasó. Evaluar reintentos de Maven (opción exacta por confirmar) o una caché compartida de `~/.m2` entre jobs.
 - [ ] Equipo: revisar el DAS y completar lo que les toca según su sección 13 (I3 set dorado y mini-corpus; I4 plantillas, proveedor `fake` y `Asistente/Dockerfile`; I5 presupuestos, precios y umbral de latencia; I6 casos de evaluación). El contenido de ejemplo vence el 16-12-2026.
 - [ ] Opcional E2: `GET /api/mundus/metricas/rechazos` (conteo por patrón) para la demo de inyección bloqueada.
 
@@ -62,6 +66,7 @@
   - `consulta_registro` se superpone con `generacion_registro` (I5, DAS sección 11) y no tiene `RULE` de solo inserción: acordar con I5 cuál queda.
   - `BusquedaSemantica*` (backend) no tiene pruebas.
 - **I4 (B08):** traer su trabajo en una rama nueva sin `venv/`; falta `Asistente/Dockerfile`, pruebas de `/llm` y fijar versiones.
+- **I3 e I4, imagen del asistente (DAS 6.4):** el job `imagen` construye y revisa solo `backend` y `frontend`, porque `Asistente/` no tiene Dockerfile ni servicio en `compose.yaml`. Cuando exista, se agrega al job con las mismas revisiones (Trivy y Dockle) y `agente.json` entra a esa imagen, que lo expone en `GET /version`. (2026-12-05)
 
 ## Historial
 (Resumen de lo antiguo cuando este archivo crezca.)

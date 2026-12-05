@@ -1,6 +1,6 @@
 # Pipeline del Copiloto IA Mundus (DAS, sección 6). Jobs `calidad` (PR ci-calidad, más los pasos de
-# agentops), `evaluacion` (PR ci-agentops) y `seguridad` (PR ci-seguridad); `imagen` y `entrega` llegan
-# en los PRs siguientes.
+# agentops), `evaluacion` (PR ci-agentops), `seguridad` (PR ci-seguridad) e `imagen` (PR ci-imagen);
+# `entrega` llega después de E3.
 name: CI
 
 on:
@@ -12,11 +12,12 @@ on:
 permissions:
   contents: read
 
-# Versiones de las herramientas del job seguridad (DAS, sección 6.6). Se descargan del release oficial
-# y se verifica su sha256 con el archivo de checksums del mismo release.
+# Versiones de las herramientas de los jobs seguridad e imagen (DAS, sección 6.6). Se descargan del
+# release oficial y se verifica su sha256 con el archivo de checksums del mismo release.
 env:
   GITLEAKS_VERSION: "8.30.1"
   TRIVY_VERSION: "0.76.1"
+  DOCKLE_VERSION: "0.4.15"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -274,9 +275,57 @@ jobs:
       - name: pip-audit · locks de scripts/ y del RAG
         if: ${{ !cancelled() }}
         # torch 2.15.0+cpu viene del índice de PyTorch y no está en PyPI: pip-audit lo informa como omitido.
+        # EXCEPCIÓN TEMPORAL (DAS 6.2, 2026-12-05): 30 CVE de filelock 4.2.12 en el lock del RAG, con fix en
+        # 4.3.0. La 4.3.0 se publicó el 2026-11-22 y no cumple la regla de 2 semanas hasta el 2026-12-06.
+        # Ese lock solo se usa en el CI para la prueba de recuperación del RAG, con el mini-corpus del repo
+        # y sin datos externos. VENCE el 2026-12-07: desde ese día el paso falla hasta subir filelock.
+        env:
+          VENCE_FILELOCK: "2026-12-07"
         run: |
           pip-audit --progress-spinner off --require-hashes --disable-pip -r scripts/requirements.txt
-          pip-audit --progress-spinner off --require-hashes --disable-pip -r eval/rag/requirements-ci.txt
+          hoy="$(TZ=America/Santiago date +%F)"
+          if [[ ! "$hoy" < "$VENCE_FILELOCK" ]]; then
+            echo "::error::Venció la excepción de filelock ($VENCE_FILELOCK): sube filelock a 4.3.0 o más en eval/rag/requirements-ci.txt."
+            exit 1
+          fi
+          ignorar=""
+          for cve in \
+            CVE-2026-144333 \
+            CVE-2026-144334 \
+            CVE-2026-144335 \
+            CVE-2026-144336 \
+            CVE-2026-144338 \
+            CVE-2026-144339 \
+            CVE-2026-144340 \
+            CVE-2026-144341 \
+            CVE-2026-144342 \
+            CVE-2026-144349 \
+            CVE-2026-144350 \
+            CVE-2026-144351 \
+            CVE-2026-144352 \
+            CVE-2026-144353 \
+            CVE-2026-144381 \
+            CVE-2026-144382 \
+            CVE-2026-144383 \
+            CVE-2026-144384 \
+            CVE-2026-144385 \
+            CVE-2026-144386 \
+            CVE-2026-144387 \
+            CVE-2026-144388 \
+            CVE-2026-144389 \
+            CVE-2026-144391 \
+            CVE-2026-144392 \
+            CVE-2026-144393 \
+            CVE-2026-144394 \
+            CVE-2026-144395 \
+            CVE-2026-144403 \
+            CVE-2026-144404 \
+            ; do
+            ignorar="$ignorar --ignore-vuln $cve"
+          done
+          echo "::warning::pip-audit ignora 30 CVE de filelock 4.2.12 en el lock del RAG hasta el $VENCE_FILELOCK (DAS 6.2)."
+          # shellcheck disable=SC2086
+          pip-audit --progress-spinner off --require-hashes --disable-pip -r eval/rag/requirements-ci.txt $ignorar
       - name: pip-audit · Asistente (solo aviso hasta el lock de I3)
         if: ${{ !cancelled() }}
         # Asistente/requirements.txt no fija versiones (pendiente 5 del DAS): el resultado depende del día,
@@ -421,3 +470,113 @@ jobs:
           path: |
             eval/resultados/
             agente.json
+
+  # Job imagen (DAS, sección 6.4): construye las imágenes de backend y frontend, con el manifiesto del
+  # agente en sus etiquetas OCI, y las revisa con Trivy y Dockle. No publica nada: la publicación en GHCR
+  # es del job entrega (después de E3), así que aquí no hay permiso packages: write.
+  imagen:
+    name: imagen
+    needs: [calidad, seguridad, evaluacion]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      IMAGEN_TAG: ${{ github.sha }}
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instalar Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: Dependencias de scripts/ (con hashes)
+        run: python -m pip install --only-binary ':all:' --require-hashes -r scripts/requirements.txt
+
+      # 1. Manifiesto del agente: su versión va como etiqueta OCI de cada imagen.
+      - name: Manifiesto del agente
+        run: |
+          mkdir -p "$RUNNER_TEMP/reportes"
+          python scripts/generar_manifiesto.py --salida agente.json
+          cp agente.json "$RUNNER_TEMP/reportes/agente.json"
+          version="$(python -c 'import json; print(json.load(open("agente.json", encoding="utf-8"))["version"])')"
+          echo "AGENTE_VERSION=$version" >> "$GITHUB_ENV"
+          echo "Versión del agente: $version"
+
+      # 2. Build con las etiquetas OCI (revision, source y mundus.agente.version).
+      - name: Build · backend (contexto raíz, como en compose)
+        run: >-
+          docker build -f Backend/Dockerfile -t "mundus-backend:${IMAGEN_TAG}"
+          --label "org.opencontainers.image.revision=${IMAGEN_TAG}"
+          --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}"
+          --label "mundus.agente.version=${AGENTE_VERSION}"
+          .
+      - name: Build · frontend
+        run: >-
+          docker build -t "mundus-frontend:${IMAGEN_TAG}"
+          --label "org.opencontainers.image.revision=${IMAGEN_TAG}"
+          --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}"
+          --label "mundus.agente.version=${AGENTE_VERSION}"
+          Frontend
+
+      # 3. Trivy sobre cada imagen (HIGH,CRITICAL, solo con fix disponible).
+      - name: Trivy · instalar ${{ env.TRIVY_VERSION }} (checksum verificado)
+        if: ${{ !cancelled() }}
+        run: |
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          archivo="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --tlsv1.2 -sSfLO "$base/$archivo"
+          curl --proto '=https' --tlsv1.2 -sSfLO "$base/trivy_${TRIVY_VERSION}_checksums.txt"
+          grep " ${archivo}\$" "trivy_${TRIVY_VERSION}_checksums.txt" | sha256sum --check --strict
+          tar -xzf "$archivo" trivy
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Trivy · imágenes
+        if: ${{ !cancelled() }}
+        run: |
+          estado=0
+          for imagen in backend frontend; do
+            echo "::group::Trivy mundus-${imagen}"
+            trivy image --skip-version-check --no-progress --timeout 20m \
+              --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+              "mundus-${imagen}:${IMAGEN_TAG}" 2>&1 | tee "$RUNNER_TEMP/reportes/trivy-${imagen}.txt" || estado=1
+            echo "::endgroup::"
+          done
+          exit "$estado"
+
+      # 4. Dockle: buenas prácticas de la imagen (usuario no root, sin secretos en las capas).
+      - name: Dockle · instalar ${{ env.DOCKLE_VERSION }} (checksum verificado)
+        if: ${{ !cancelled() }}
+        run: |
+          base="https://github.com/goodwithtech/dockle/releases/download/v${DOCKLE_VERSION}"
+          archivo="dockle_${DOCKLE_VERSION}_Linux-64bit.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --tlsv1.2 -sSfLO "$base/$archivo"
+          curl --proto '=https' --tlsv1.2 -sSfLO "$base/dockle_${DOCKLE_VERSION}_checksums.txt"
+          grep " ${archivo}\$" "dockle_${DOCKLE_VERSION}_checksums.txt" | sha256sum --check --strict
+          tar -xzf "$archivo" dockle
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Dockle · imágenes
+        if: ${{ !cancelled() }}
+        # Dos falsos positivos de CIS-DI-0010 aceptados (DAS, sección 6.4; Gitleaks y Trivy siguen buscando
+        # secretos en el repo): -af settings.py es pdfminer/settings.py de pdfminer.six, que solo tiene
+        # STRICT = False (ningún settings.py es nuestro), y --accept-key KEY_SHA512 es el hash público de la
+        # llave con que nginx firma sus paquetes, en una capa de la imagen oficial nginx:stable-alpine.
+        run: |
+          estado=0
+          for imagen in backend frontend; do
+            echo "::group::Dockle mundus-${imagen}"
+            dockle --exit-code 1 --no-color -af settings.py --accept-key KEY_SHA512               "mundus-${imagen}:${IMAGEN_TAG}" 2>&1 \
+              | tee "$RUNNER_TEMP/reportes/dockle-${imagen}.txt" || estado=1
+            echo "::endgroup::"
+          done
+          exit "$estado"
+
+      - name: Guardar reportes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: reportes-imagen
+          retention-days: 7
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/reportes/

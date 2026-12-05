@@ -308,6 +308,7 @@ Corre en paralelo con `calidad`. Los pasos llevan `if: !cancelled()` para mostra
 4. **Hadolint:** revisa los Dockerfile. Si marca DL3008 (paquetes `apt` sin versión), primero se reduce el uso de `apt` (otra imagen base o una etapa de build separada). Solo si eso no es posible se propone una excepción de DL3008 justificada en este DAS, y la decide I1 con el equipo.
    - **Excepción vigente de DL3008 (2026-12-05, D27):** `Backend/Dockerfile` y `Preparador/Dockerfile`. Ambas imágenes necesitan `tesseract-ocr`, `tesseract-ocr-spa` y `tesseract-ocr-eng` para el OCR del Preparador, y esos paquetes solo se instalan con `apt`: no hay una imagen oficial con Python 3.12 y tesseract, y una etapa de build separada no sirve porque tesseract se usa en tiempo de ejecución. Fijar la versión de cada paquete rompe el build cuando Debian retira esa versión del mirror. La excepción se declara con `# hadolint ignore=DL3008` sobre esa única instrucción `RUN`, así que no cubre otras reglas ni otros Dockerfile. Se revisa cuando las imágenes base queden fijadas por digest (pendiente 3 de la sección 3.1).
 5. **Trivy `fs`:** vulnerabilidades, malas configuraciones y secretos, con severidad `HIGH,CRITICAL`, `ignore-unfixed` y `exit-code 1`.
+6. **Excepción temporal de pip-audit (2026-12-05, vence el 2026-12-07):** el lock `eval/rag/requirements-ci.txt` tiene `filelock` 4.2.12 con 30 CVE (CVE-2026-144333 a CVE-2026-144404), todos con fix en 4.3.0. La 4.3.0 se publicó el 2026-11-22 y no cumple la regla de 2 semanas (sección 3, regla 7) hasta el 2026-12-06. Mientras tanto, el paso de pip-audit los ignora uno por uno con `--ignore-vuln`. Justificación: ese lock solo se instala en el CI para la prueba de recuperación del RAG, con el mini-corpus del repo y sin datos externos, y no llega a ninguna imagen. El paso falla por sí solo desde el 2026-12-07 hasta que se suba `filelock` a 4.3.0 o más, también en `scripts/requirements-seguridad.txt`, donde llega como dependencia de pip-audit.
 
 ### 6.3 Job `evaluacion`: ¿el agente se comporta bien?
 
@@ -334,6 +335,18 @@ Tiene `needs: [calidad, seguridad, evaluacion]`.
 
 El asistente expone el manifiesto en `GET /version`, y cada generación guarda la versión del agente junto al pre-informe (sección 4, regla 5).
 
+**Implementación actual (PR `chore/ci-imagen`, 2026-12-05):**
+- Construye `mundus-backend` (contexto raíz, como en `compose.yaml`) y `mundus-frontend` con el tag `${{ github.sha }}` y las etiquetas `org.opencontainers.image.revision`, `org.opencontainers.image.source` y `mundus.agente.version` (la `version` de `agente.json`).
+- La imagen del asistente todavía no existe (`Asistente/` no tiene Dockerfile; pendiente de I3 e I4). Cuando exista, entra al job con las mismas revisiones y con `agente.json` adentro.
+- Trivy usa `--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`, y Dockle `--exit-code 1` con su nivel por defecto (falla con `WARN` o `FATAL`). Los dos binarios se descargan con `curl --proto '=https' --tlsv1.2` y se verifica su sha256 con el archivo de checksums del release.
+- **Excepciones vigentes de Dockle (2026-12-05, CIS-DI-0010 "posible credencial"), ambas falsos positivos:**
+  - `-af settings.py` (backend): Dockle marca `pdfminer/settings.py` solo por el nombre del archivo. Es de `pdfminer.six`, dependencia de `pdfplumber` en el Preparador, y su contenido es `STRICT = False`. El repo no tiene ningún `settings.py` propio (verificado con `git ls-files`); si se agrega uno, esta excepción se revisa.
+  - `--accept-key KEY_SHA512` (frontend): es el hash SHA-512 público de la llave con que nginx firma sus paquetes, en una capa de la imagen oficial `nginx:stable-alpine`, no en una capa nuestra.
+  - Las excepciones solo afectan a Dockle. **Gitleaks** (todo el historial) y **Trivy `fs`** (escáner `secret`) del job `seguridad` siguen buscando secretos en todo el repo, y Gitleaks también en el pre-commit.
+- Los paquetes del sistema se actualizan en el build (`apt-get upgrade` en el backend y `apk upgrade` en el frontend), porque las imágenes base publicadas traían CVE HIGH ya corregidos en los repositorios de seguridad de Debian y Alpine. La imagen toma los parches del día del build; fijar las bases por digest (pendiente 3 de la sección 3.1) no lo reemplaza.
+- Los reportes y `agente.json` quedan como artefacto `reportes-imagen` por 7 días.
+- **No publica nada** y no tiene `packages: write`. La publicación es del job `entrega` (sección 6.5).
+
 ### 6.5 Job `entrega`: staging y publicación (CD)
 
 Tiene `needs: [imagen]` y corre **solo en `push` a `main`**. No hay servidor de despliegue definido, así que el despliegue se hace en dos etapas:
@@ -351,7 +364,7 @@ Se fijan en `env:` del workflow:
 | --- | --- | --- |
 | Trivy | `v0.76.1` | Etiqueta comprobada en `aquasecurity/trivy` (2026-12-04). Existe `v0.77.0` (2026-12-01), pendiente 10 de la sección 3.1 |
 | Gitleaks | `8.30.1` | Etiqueta comprobada en `gitleaks/gitleaks`; es el último release |
-| Dockle | `v0.4.15` | Etiqueta comprobada en `goodwithtech/dockle`; es el último release |
+| Dockle | `v0.4.15` | Etiqueta comprobada en `goodwithtech/dockle` (publicada el 2025-01-06, último release al 2026-12-05). En `env: DOCKLE_VERSION` del workflow; el binario se verifica con `dockle_0.4.15_checksums.txt` |
 | Hadolint action | `v3.5.0` | Fijada por SHA en el workflow |
 | pip-audit y ruff | La que quede en el lock de desarrollo del asistente | Pendiente 5 de la sección 3.1 |
 
