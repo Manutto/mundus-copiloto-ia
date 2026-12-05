@@ -45,19 +45,26 @@ export default function GeoProjects() {
   const [preparing, setPreparing] = useState(false);
   const [taskNote, setTaskNote] = useState('');
   const request = useRef<AbortController | null>(null);
-  const loadFilters = useCallback(async (signal: AbortSignal) => {
-    setFilterError('');
-    try {
-      setFilters(await api<ProjectFilters>(routes.projectFilters, { signal }));
-    } catch (e) {
-      if (!signal.aborted) setFilterError((e as Error).message);
-    }
-  }, []);
+  // Pide los filtros y cambia el estado solo cuando llega la respuesta (se puede llamar desde el efecto).
+  const consultarFiltros = useCallback(
+    (signal: AbortSignal) =>
+      api<ProjectFilters>(routes.projectFilters, { signal }).then(setFilters, (e: unknown) => {
+        if (!signal.aborted) setFilterError((e as Error).message);
+      }),
+    [],
+  );
+  const loadFilters = useCallback(
+    (signal: AbortSignal) => {
+      setFilterError('');
+      return consultarFiltros(signal);
+    },
+    [consultarFiltros],
+  );
   useEffect(() => {
     const controller = new AbortController();
-    void loadFilters(controller.signal);
+    void consultarFiltros(controller.signal);
     return () => controller.abort();
-  }, [loadFilters]);
+  }, [consultarFiltros]);
   useEffect(() => () => request.current?.abort(), []);
   function changeFilters(change: () => void) {
     request.current?.abort();

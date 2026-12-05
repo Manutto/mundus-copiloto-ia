@@ -36,35 +36,40 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
   const request = useRef<AbortController | null>(null);
-  const load = useCallback(async () => {
+  // Pide los datos y cambia el estado solo cuando llega la respuesta (se puede llamar desde el efecto).
+  const consultar = useCallback(() => {
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
-    setLoading(true);
-    setError('');
     const options = { signal: controller.signal };
-    const [a, d] = await Promise.allSettled([
+    return Promise.allSettled([
       api<Audit>(routes.audit, options),
       api<DocumentSummary[]>(routes.docs, options),
-    ]);
-    if (controller.signal.aborted) return;
-    if (a.status === 'fulfilled') setAudit(a.value);
-    if (d.status === 'fulfilled') setDocs(d.value);
-    if (a.status === 'rejected' || d.status === 'rejected') {
-      setError(
-        [a, d]
-          .filter((r) => r.status === 'rejected')
-          .map((r) => (r as PromiseRejectedResult).reason?.message ?? 'Error al cargar datos')
-          .join(' · '),
-      );
-    }
-    setLastRefresh(new Date());
-    setLoading(false);
+    ]).then(([a, d]) => {
+      if (controller.signal.aborted) return;
+      if (a.status === 'fulfilled') setAudit(a.value);
+      if (d.status === 'fulfilled') setDocs(d.value);
+      if (a.status === 'rejected' || d.status === 'rejected') {
+        setError(
+          [a, d]
+            .filter((r) => r.status === 'rejected')
+            .map((r) => (r as PromiseRejectedResult).reason?.message ?? 'Error al cargar datos')
+            .join(' · '),
+        );
+      }
+      setLastRefresh(new Date());
+      setLoading(false);
+    });
   }, []);
+  const load = useCallback(() => {
+    setLoading(true);
+    setError('');
+    return consultar();
+  }, [consultar]);
   useEffect(() => {
-    void load();
+    void consultar();
     return () => request.current?.abort();
-  }, [load]);
+  }, [consultar]);
   const name = useMemo(() => nav.find((i) => i.key === view)?.label ?? '', [view]);
   return (
     <div className="layout">

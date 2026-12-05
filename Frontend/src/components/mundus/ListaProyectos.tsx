@@ -15,22 +15,28 @@ export default function ListaProyectos({
   const [proyectos, setProyectos] = useState<ProyectoResumen[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
-  const cargar = useCallback(async (signal?: AbortSignal) => {
+  // El estado cambia solo en los callbacks de la promesa, no dentro del efecto (react-hooks).
+  const consultar = useCallback((signal?: AbortSignal) => {
+    mundusApi
+      .listar(signal)
+      .then(setProyectos, (e: unknown) => {
+        if (!signal?.aborted)
+          setError(e instanceof Error ? e.message : 'Error al cargar proyectos');
+      })
+      .finally(() => {
+        if (!signal?.aborted) setCargando(false);
+      });
+  }, []);
+  const actualizar = () => {
     setCargando(true);
     setError('');
-    try {
-      setProyectos(await mundusApi.listar(signal));
-    } catch (e) {
-      if (!signal?.aborted) setError(e instanceof Error ? e.message : 'Error al cargar proyectos');
-    } finally {
-      if (!signal?.aborted) setCargando(false);
-    }
-  }, []);
+    consultar();
+  };
   useEffect(() => {
     const controller = new AbortController();
-    void cargar(controller.signal);
+    consultar(controller.signal);
     return () => controller.abort();
-  }, [cargar]);
+  }, [consultar]);
   return (
     <div className="main-in">
       <div className="section-heading">
@@ -40,7 +46,7 @@ export default function ListaProyectos({
           <p>Proyectos ingresados con los datos de la SDI, con todas sus versiones.</p>
         </div>
         <div className="mundus-acciones">
-          <button className="button secondary" onClick={() => void cargar()} disabled={cargando}>
+          <button className="button secondary" onClick={actualizar} disabled={cargando}>
             <RefreshCw size={16} className={cargando ? 'spin' : ''} /> Actualizar
           </button>
           <button className="button primary" onClick={onNuevo}>

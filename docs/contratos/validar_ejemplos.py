@@ -12,7 +12,8 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[2]
 CONTRATOS = RAIZ / "docs" / "contratos"
 SDI = RAIZ / "Backend" / "src" / "main" / "resources" / "sdi"
-FRAGMENTOS = RAIZ / "output" / "ingesta" / "2026-10-20-final" / "fragmentos.jsonl"
+# Mini-corpus versionado de guías públicas del SEA (DAS, sección 5.2): referencia para comparar C3.
+FRAGMENTOS = RAIZ / "eval" / "rag" / "corpus_prueba.jsonl"
 # Copia del ejemplo C2 que usan las pruebas JUnit (el contenedor de pruebas solo monta Backend/).
 C2_PRUEBAS = RAIZ / "Backend" / "src" / "test" / "resources" / "mundus" / "proyecto-lat-completo.json"
 # Copia para el botón "Cargar ejemplo LAT" del formulario (Prettier la reformatea; se compara el JSON).
@@ -140,19 +141,22 @@ def validar_c3(c3: dict) -> None:
     if not 0 <= c3.get("similitud", -1) <= 1:
         error("C3", "similitud debe estar entre 0 y 1")
     if not FRAGMENTOS.exists():
-        print(f"Aviso: no se encontró {FRAGMENTOS}; se omite la comparación con el paquete real.")
+        # Sin referencia no se puede comprobar C3: falla en vez de omitir la comparación (DAS 5.2).
+        ruta = FRAGMENTOS.relative_to(RAIZ).as_posix()
+        error("C3", f"no se encontró {ruta}; no hay contra qué comparar el ejemplo")
         return
     with FRAGMENTOS.open(encoding="utf-8") as archivo:
-        real = next((json.loads(l) for l in archivo if c3["fragmentoId"] in l), None)
-    if real is None or real["id"] != c3["fragmentoId"]:
-        error("C3", "fragmentoId no existe en fragmentos.jsonl")
+        fragmentos = (json.loads(linea) for linea in archivo if linea.strip())
+        real = next((f for f in fragmentos if f["id"] == c3["fragmentoId"]), None)
+    if real is None:
+        error("C3", f"fragmentoId no existe en {FRAGMENTOS.name}")
         return
     esperado = {"fuenteTipo": real["fuente"]["tipo"], "documentoId": real["fuente"]["id"],
                 "titulo": real["fuente"]["nombre"], "pagina": real["metadatos"]["pagina_pdf"],
                 "texto": real["texto"]}
     for clave, valor in esperado.items():
         if c3.get(clave) != valor:
-            error("C3", f"{clave} no coincide con fragmentos.jsonl")
+            error("C3", f"{clave} no coincide con {FRAGMENTOS.name}")
 
 
 def validar_c4(c4: dict, secciones: dict, campos_c2: dict, c3: dict) -> None:
@@ -212,7 +216,7 @@ def main() -> int:
         print("\n".join(errores))
         print(f"{len(errores)} error(es).")
         return 1
-    print("OK: C1–C4 son JSON válido y coherentes con el catálogo, C1 y el paquete de ingesta.")
+    print("OK: C1–C4 son JSON válido y coherentes con el catálogo, C1 y el mini-corpus de eval/rag/.")
     return 0
 
 

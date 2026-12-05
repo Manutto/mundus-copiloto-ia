@@ -42,6 +42,7 @@ async function pedir<T>(path: string, init?: RequestInit): Promise<T> {
     if (init?.signal?.aborted) throw error;
     throw new Error(
       'No se pudo conectar con el servidor. Comprueba que los servicios estén iniciados.',
+      { cause: error },
     );
   }
   if (!response.ok) {

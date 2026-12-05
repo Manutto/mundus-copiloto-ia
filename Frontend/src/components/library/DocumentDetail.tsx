@@ -79,11 +79,12 @@ export default function DocumentDetail({ doc }: { doc: DocumentSummary }) {
   const [subLoading, setSubLoading] = useState(false);
   const t = doc.tipo_documento,
     id = doc.id_documento;
-
-  useEffect(() => {
-    let cancel = false;
-    const controller = new AbortController();
-    const options = { signal: controller.signal };
+  // Los reinicios se hacen durante el render cuando cambia el documento, la página, el fragmento o
+  // la pestaña (patrón de React para ajustar el estado cuando cambia un valor), no en los efectos.
+  const documento = `${t}/${id}`;
+  const [documentoPrevio, setDocumentoPrevio] = useState(documento);
+  if (documento !== documentoPrevio) {
+    setDocumentoPrevio(documento);
     setInfo(null);
     setMetadata(null);
     setVersions([]);
@@ -94,6 +95,30 @@ export default function DocumentDetail({ doc }: { doc: DocumentSummary }) {
     setTab('texto');
     setError('');
     setLoading(true);
+  }
+  const pedidoTexto = tab === 'texto' ? `${documento}|${page}` : null;
+  const [pedidoTextoPrevio, setPedidoTextoPrevio] = useState<string | null>(null);
+  if (pedidoTexto !== pedidoTextoPrevio) {
+    setPedidoTextoPrevio(pedidoTexto);
+    if (pedidoTexto !== null) {
+      setPageData(null);
+      setSubLoading(true);
+    }
+  }
+  const pedidoFragmentos = tab === 'fragmentos' ? `${documento}|${chunk}` : null;
+  const [pedidoFragmentosPrevio, setPedidoFragmentosPrevio] = useState<string | null>(null);
+  if (pedidoFragmentos !== pedidoFragmentosPrevio) {
+    setPedidoFragmentosPrevio(pedidoFragmentos);
+    if (pedidoFragmentos !== null) {
+      setChunks([]);
+      setSubLoading(true);
+    }
+  }
+
+  useEffect(() => {
+    let cancel = false;
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
     void Promise.allSettled([
       api<DocumentInfo>(routes.document(t, id), options),
       api<DocumentMeta>(routes.metadata(t, id), options),
@@ -115,8 +140,6 @@ export default function DocumentDetail({ doc }: { doc: DocumentSummary }) {
   useEffect(() => {
     if (tab !== 'texto') return;
     let cancelled = false;
-    setPageData(null);
-    setSubLoading(true);
     void api<TextPage[]>(routes.pages(t, id, page))
       .then((p) => {
         if (!cancelled) setPageData(p[0] ?? null);
@@ -134,8 +157,6 @@ export default function DocumentDetail({ doc }: { doc: DocumentSummary }) {
   useEffect(() => {
     if (tab !== 'fragmentos') return;
     let cancelled = false;
-    setChunks([]);
-    setSubLoading(true);
     void api<Chunk[]>(routes.chunks(t, id, chunk))
       .then((c) => {
         if (!cancelled) setChunks(c);
