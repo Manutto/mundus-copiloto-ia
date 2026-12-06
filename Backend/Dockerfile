@@ -30,6 +30,7 @@ COPY Preparador/requirements.txt /app/preparador/requirements.txt
 RUN pip install --no-cache-dir -r /app/preparador/requirements.txt
 COPY Preparador/extractor.py /app/preparador/extractor.py
 COPY --from=build --chown=mundus:mundus /workspace/target/backend.jar app.jar
+COPY --chown=mundus:mundus eval/precios.yaml /app/eval/precios.yaml
 
 # uid numérico (Hadolint DL3066): el usuario mundus tiene uid y gid 10001.
 USER 10001
@@ -40,5 +41,6 @@ ENV PREPARADOR_SCRIPT=/app/preparador/extractor.py
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONIOENCODING=utf-8
 ENV OMP_THREAD_LIMIT=1
+ENV MUNDUS_PRECIOS_RUTA=/app/eval/precios.yaml
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
