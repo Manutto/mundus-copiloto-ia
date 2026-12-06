@@ -290,57 +290,9 @@ jobs:
       - name: pip-audit · locks de scripts/ y del RAG
         if: ${{ !cancelled() }}
         # torch 2.15.0+cpu viene del índice de PyTorch y no está en PyPI: pip-audit lo informa como omitido.
-        # EXCEPCIÓN TEMPORAL (DAS 6.2, 2026-12-05): 30 CVE de filelock 4.2.12 en el lock del RAG, con fix en
-        # 4.3.0. La 4.3.0 se publicó el 2026-11-22 y no cumple la regla de 2 semanas hasta el 2026-12-06.
-        # Ese lock solo se usa en el CI para la prueba de recuperación del RAG, con el mini-corpus del repo
-        # y sin datos externos. VENCE el 2026-12-07: desde ese día el paso falla hasta subir filelock.
-        env:
-          VENCE_FILELOCK: "2026-12-07"
         run: |
           pip-audit --progress-spinner off --require-hashes --disable-pip -r scripts/requirements.txt
-          hoy="$(TZ=America/Santiago date +%F)"
-          if [[ ! "$hoy" < "$VENCE_FILELOCK" ]]; then
-            echo "::error::Venció la excepción de filelock ($VENCE_FILELOCK): sube filelock a 4.3.0 o más en eval/rag/requirements-ci.txt."
-            exit 1
-          fi
-          ignorar=""
-          for cve in \
-            CVE-2026-144333 \
-            CVE-2026-144334 \
-            CVE-2026-144335 \
-            CVE-2026-144336 \
-            CVE-2026-144338 \
-            CVE-2026-144339 \
-            CVE-2026-144340 \
-            CVE-2026-144341 \
-            CVE-2026-144342 \
-            CVE-2026-144349 \
-            CVE-2026-144350 \
-            CVE-2026-144351 \
-            CVE-2026-144352 \
-            CVE-2026-144353 \
-            CVE-2026-144381 \
-            CVE-2026-144382 \
-            CVE-2026-144383 \
-            CVE-2026-144384 \
-            CVE-2026-144385 \
-            CVE-2026-144386 \
-            CVE-2026-144387 \
-            CVE-2026-144388 \
-            CVE-2026-144389 \
-            CVE-2026-144391 \
-            CVE-2026-144392 \
-            CVE-2026-144393 \
-            CVE-2026-144394 \
-            CVE-2026-144395 \
-            CVE-2026-144403 \
-            CVE-2026-144404 \
-            ; do
-            ignorar="$ignorar --ignore-vuln $cve"
-          done
-          echo "::warning::pip-audit ignora 30 CVE de filelock 4.2.12 en el lock del RAG hasta el $VENCE_FILELOCK (DAS 6.2)."
-          # shellcheck disable=SC2086
-          pip-audit --progress-spinner off --require-hashes --disable-pip -r eval/rag/requirements-ci.txt $ignorar
+          pip-audit --progress-spinner off --require-hashes --disable-pip -r eval/rag/requirements-ci.txt
       - name: pip-audit · Asistente (solo aviso hasta el lock de I3)
         if: ${{ !cancelled() }}
         # Asistente/requirements.txt no fija versiones (pendiente 5 del DAS): el resultado depende del día,
