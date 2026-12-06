@@ -21,7 +21,7 @@ public class CostoService {
     private final String modeloPorDefecto;
 
     @SuppressWarnings("unchecked")
-    public CostoService(@Value("${mundus.precios.ruta:../eval/precios.yaml}") String ruta) {
+    public CostoService(@Value("${mundus.precios.ruta:eval/precios.yaml}") String ruta) {
         try (InputStream in = Files.newInputStream(Path.of(ruta))) {
             Map<String, Object> raiz = new Yaml().load(in);
             this.modeloPorDefecto = (String) raiz.get("modelo_redaccion");
