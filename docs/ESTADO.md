@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 2026-12-05 · Sprint hacia E3 (2026-12-18). Las reglas técnicas están en `docs/DAS.md` y la forma de trabajo en `docs/CONTRIBUIR.md`.
+Última actualización: 2026-12-06 · Sprint hacia E3 (2026-12-18). Las reglas técnicas están en `docs/DAS.md` y la forma de trabajo en `docs/CONTRIBUIR.md`.
 
 ## Ahora (Integrante 1)
 - [x] Día 1: contratos C1–C4 publicados en `docs/contratos/` con ejemplos validados (2026-11-28).
@@ -9,8 +9,10 @@
 - [ ] Siguiente: avisar a I6 que puede reutilizar `services/mundus.ts` (ErrorMundus conserva `errores`) y `types/mundus.ts`.
 - [x] `.gitattributes` con `eol=lf` en la raíz (2026-12-04): `npm run format:check` ya no falla en Windows por CRLF.
 - [x] DAS 1.1 en `docs/DAS.md` (2026-12-04, PR `docs/das`): tabla de versiones real, pendientes de versiones (DAS 3.1), nota de Python (DAS 3.2), AgentOps y FinOps. Decisiones D24 y D25. Falta la aprobación del equipo.
-- [x] Pipeline de CI en `main` (PRs #1 a #7, 2026-12-05): jobs `calidad`, `seguridad` y `evaluacion` en verde.
-- [ ] En curso (I1): `chore/ci-imagen`, job `imagen` (backend y frontend, etiquetas OCI, Trivy y Dockle, sin publicar). Antes del merge, I1 decide qué hacer con los CVE del sistema y los hallazgos de Dockle que encontró en local. Después: `chore/ci-sonar` (cuando Manutto configure `SONAR_TOKEN`) y el ruleset `proteger-main` con `calidad`, `seguridad`, `evaluacion` e `imagen` obligatorios.
+- [x] Pipeline de CI en `main` (PRs #1 a #9, 2026-12-06): jobs `calidad`, `seguridad`, `evaluacion` e `imagen` en verde en `main` `f991501`.
+- [x] Ruleset `proteger-main` activo (Manutto, 2026-12-06): PR con 1 aprobación de otro integrante, solo merge commit, sin borrado ni force push, checks obligatorios `calidad`, `seguridad`, `evaluacion` e `imagen`, sin "up to date". Secret `SONAR_TOKEN` y etiquetas `eval-llm` y `costo-aprobado` creados.
+- [ ] En curso (I1): `chore/ci-sonar` (D28): job `sonar` después de `calidad` con la cobertura de JaCoCo, Vitest y `scripts/` (`pytest-cov` 7.1.0), `sonar-project.properties`, `sonarqube-scan-action` v8.5.0 por SHA y Quality Gate con espera. No es check obligatorio hasta después de E3.
+- [ ] Manutto (SonarCloud), por confirmar: apagar el análisis automático (el job `sonar` falla mientras esté encendido), New Code = 30 días y marcar los 4 S8707 del PR #4.
 - [x] 2026-12-06 (I1): `filelock` 4.3.0 con hashes en `eval/rag/requirements-ci.txt` y `scripts/requirements-seguridad.txt`; se quitaron los 30 `--ignore-vuln` y la fecha de vencimiento del paso de pip-audit (DAS 6.2, punto 6, cerrado). En la misma rama, FinOps compara contra main sin sección duplicada y con errores visibles.
 - [ ] Después de E3 (I1): prueba de mutación (DAS 5.5 y 6.1.8), además de la evaluación nivel 2, el job `entrega` y la observabilidad.
 - [ ] Después de E3 (I1): el CI depende de Maven Central. El 2026-12-05 el push de `main` `d60d6c9` falló en `calidad` (E2E: no pudo descargar el parent POM de Spring Boot) y en `seguridad` (no resolvió el plugin `dependency`); el reintento de los jobs fallidos pasó. Evaluar reintentos de Maven (opción exacta por confirmar) o una caché compartida de `~/.m2` entre jobs.
@@ -53,7 +55,7 @@
 
 ## Bloqueos / pendiente con otros
 - Confirmar la fecha real de E2 con el profesor.
-- Confirmar quién toma I2–I6 (Manuel Orellana tomaría I3, base vectorial).
+- Roles confirmados (2026-12-06): I2 Manuel Vasquez, I3 Manuel Orellana, I4 Bruno Gutierrez, I5 Jean Rojas, I6 Eduardo Bahamondes. I2 (`feature/B05-corpus-ddp`) e I5 (`feature/B10-orquestacion-preinforme`) abren sus PRs el 2026-12-06.
 - I2, I3, I4, I5, I6: revisar los contratos C1–C4 y el catálogo SDI. Cambios que los afectan: rutas `/api/mundus/` (I5, I6), `fragmentoId` = `id` del paquete y no `sha256_texto` (I3, I4; D17), `codigoEia`/`tituloEia` para el Word de un EIA (I5).
 
 - **I3 (B06), sin corregir por I1:**

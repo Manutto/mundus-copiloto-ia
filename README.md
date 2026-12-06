@@ -15,21 +15,14 @@ Cómo trabajamos (ramas, PRs, pruebas y reglas del equipo): [docs/CONTRIBUIR.md]
 
 Equipo Bravo, Taller de Agentes Virtuales Inteligentes (TAVI), USACH 2026-2.
 
-- Eduardo Bahamondes
-- Daniel Díaz (I1: entrada SDI, contratos y proyecto versionado)
-- Bruno Gutierrez
-- Manuel Orellana
-- Jean Rojas
-- Manuel Vasquez
-
 | Integrante | Nombre | Rol |
 | --- | --- | --- |
 | I1 | Daniel Díaz | Entrada: formulario SDI, contratos y proyecto versionado |
-| I2 | | Corpus de DdP de igual tipología |
-| I3 | | Base vectorial y RAG |
-| I4 | | Servicio LLM y guardrails |
-| I5 | | Orquestación, Word, Excel y costos |
-| I6 | | Vista del pre-informe, evaluación de modelos y demo |
+| I2 | Manuel Vasquez | Corpus de DdP de igual tipología |
+| I3 | Manuel Orellana | Base vectorial y RAG |
+| I4 | Bruno Gutierrez | Servicio LLM y guardrails |
+| I5 | Jean Rojas | Orquestación, Word, Excel y costos |
+| I6 | Eduardo Bahamondes | Vista del pre-informe, evaluación de modelos y demo |
 
 ## Archivos que no están en el repo
 
