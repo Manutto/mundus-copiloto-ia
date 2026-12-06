@@ -255,20 +255,27 @@ jobs:
       - name: Sonar · comprobar que el análisis automático esté apagado
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        # API no documentada de SonarCloud (la usa su interfaz web). Si no responde lo esperado, el
-        # paso solo avisa y decide el escáner, que falla si el análisis automático está encendido.
+        # API no documentada de SonarCloud (la usa su interfaz web). Falla solo si la respuesta dice
+        # explícitamente que está encendido; si el campo no existe o la respuesta es otra, solo avisa.
         run: |
           clave="$(sed -n 's/^sonar.projectKey=//p' sonar-project.properties)"
           # El token va a curl por stdin (-K -), no en la línea de comandos.
           respuesta="$(printf 'user = "%s:"\n' "$SONAR_TOKEN" | curl --proto '=https' --tlsv1.2 -sS -K - \
             "https://sonarcloud.io/api/autoscan/eligibility?autoEnable=false&projectKey=$clave" || true)"
-          if echo "$respuesta" | grep -Eq '"isAutoscanEnabled"[[:space:]]*:[[:space:]]*true'; then
+          encendido="$(printf '%s' "$respuesta" | python3 -c 'import json, sys
+          try:
+              datos = json.load(sys.stdin)
+          except ValueError:
+              datos = None
+          valor = datos.get("isAutoscanEnabled") if isinstance(datos, dict) else None
+          print("si" if valor is True else "no" if valor is False else "desconocido")')"
+          if [ "$encendido" = "si" ]; then
             echo "::error::El análisis automático de SonarCloud está encendido para $clave. Con él encendido, el análisis del pipeline falla. Apágalo en SonarCloud: Administration > Analysis Method > Automatic Analysis (lo hace el dueño del proyecto; DAS, sección 7)."
             exit 1
-          elif echo "$respuesta" | grep -Eq '"isAutoscanEnabled"[[:space:]]*:[[:space:]]*false'; then
+          elif [ "$encendido" = "no" ]; then
             echo "Análisis automático apagado."
           else
-            echo "::warning::No se pudo comprobar el análisis automático (la API no respondió lo esperado). Si el escáner falla con 'Automatic Analysis is enabled', apágalo en SonarCloud: Administration > Analysis Method."
+            echo "::warning::No se pudo comprobar el análisis automático (la respuesta no trae isAutoscanEnabled como true o false). Si el escáner falla con 'Automatic Analysis is enabled', apágalo en SonarCloud: Administration > Analysis Method."
           fi
 
       - name: Sonar · descargar los reportes de calidad
@@ -297,8 +304,11 @@ jobs:
       - name: Sonar · rutas del lcov relativas a la raíz
         run: sed -i -E 's#^SF:([^/])#SF:Frontend/\1#' Frontend/coverage/lcov.info
 
+      # continue-on-error: el paso siguiente decide si un fallo es del Quality Gate (regla
+      # transitoria) o del escáner (token, análisis automático, configuración), que falla siempre.
       - name: Sonar · análisis y Quality Gate
         id: escaneo
+        continue-on-error: true
         uses: SonarSource/sonarqube-scan-action@59202af334b4ba7b5db01b701b8e79f8b3bef0f4 # v8.5.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -307,10 +317,13 @@ jobs:
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=300
 
-      - name: Sonar · explicar el fallo
-        if: failure() && steps.escaneo.outcome == 'failure'
-        run: |
-          echo "::error::Falló el análisis de SonarCloud o su Quality Gate. Revisa la salida del paso anterior: (1) 'QUALITY GATE STATUS: FAILED': abre el enlace del panel y corrige lo que marque (cobertura de código nuevo >= 80 %, duplicación, ratings, hotspots); no se bajan umbrales ni se agregan exclusiones (DAS 7). (2) 'Automatic Analysis is enabled': el dueño del proyecto debe apagarlo en SonarCloud. (3) Error 401 o 403: SONAR_TOKEN vencido o sin permiso de análisis sobre el proyecto."
+      # Regla transitoria (DAS 7): hasta el 2026-12-18 inclusive (hora de Chile) un Quality Gate en
+      # rojo solo avisa con las condiciones que fallaron; desde el 2026-12-19 falla.
+      - name: Sonar · resultado del Quality Gate
+        if: ${{ !cancelled() && steps.escaneo.outcome != 'skipped' }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: python3 scripts/revisar_quality_gate.py --escaneo "${{ steps.escaneo.outcome }}"
 
   seguridad:
     name: seguridad
