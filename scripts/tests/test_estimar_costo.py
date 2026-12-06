@@ -108,3 +108,26 @@ def test_main_rechaza_una_salida_fuera_del_repo(tmp_path, monkeypatch):
         ec.main(["--salida", str(tmp_path / "fuera.json")])
     assert salida.value.code == 2
     assert not (tmp_path / "fuera.json").exists()
+
+
+def test_main_falla_si_la_base_no_existe(tmp_path, capsys):
+    salida = tmp_path / "e.json"
+    codigo = ec.main(["--salida", str(salida), "--base", str(tmp_path / "no-existe.json"), "--hoy", "2026-12-04"])
+    assert codigo == 1
+    assert "::error::No existe la estimación de main" in capsys.readouterr().out
+    assert not salida.exists()
+
+
+def test_main_compara_con_una_base_valida(tmp_path):
+    actual = tmp_path / "actual.json"
+    assert ec.main(["--salida", str(actual), "--hoy", "2026-12-04"]) == 0
+    salida = tmp_path / "e.json"
+    assert ec.main(["--salida", str(salida), "--base", str(actual), "--hoy", "2026-12-04"]) == 0
+    assert json.loads(salida.read_text(encoding="utf-8"))["alza_vs_main"] == 0.0
+
+
+def test_main_escribe_una_sola_seccion_en_el_resumen_del_job(tmp_path, monkeypatch):
+    resumen = tmp_path / "resumen.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(resumen))
+    assert ec.main(["--salida", str(tmp_path / "e.json"), "--hoy", "2026-12-04"]) == 0
+    assert resumen.read_text(encoding="utf-8").count("### Estimación de costo del LLM (FinOps)") == 1

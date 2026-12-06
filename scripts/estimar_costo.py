@@ -8,8 +8,9 @@
    costo mensual proyectado (proyectos_por_mes de eval/presupuestos.yaml).
 
 Falla si el costo por proyecto supera el presupuesto, o si sube más que alza_maxima_vs_main
-respecto de la estimación de main (--base) sin la etiqueta costo-aprobado. Avisa, sin fallar, si
-la fecha de consulta de un precio tiene más de 30 días.
+respecto de la estimación de main (--base) sin la etiqueta costo-aprobado. También falla si se
+pasa --base y el archivo no existe: en un PR, eso significa que no se pudo estimar main. Avisa,
+sin fallar, si la fecha de consulta de un precio tiene más de 30 días.
 
 Uso: python scripts/estimar_costo.py --salida finops/estimacion.json [--base ruta] [--etiquetas a,b]
 """
@@ -78,7 +79,7 @@ def revisar(estimacion: dict, presupuestos: dict, base: dict | None, etiquetas: 
             f"supera el presupuesto ({presupuestos['por_proyecto']} {estimacion['moneda']})"
         )
     if base is None:
-        avisos.append("sin estimación de main para comparar (primera vez o main sin el script)")
+        avisos.append("sin estimación de main para comparar (push a main o ejecución local sin --base)")
         return errores, avisos
     anterior = base["costo_por_proyecto"]
     alza = (estimacion["costo_por_proyecto"] - anterior) / anterior if anterior else 0.0
@@ -134,7 +135,14 @@ def main(argv: list[str] | None = None) -> int:
         precios, presupuestos, ac.plantilla_de("redaccion_seccion"), ac.casos(),
         ac.fragmentos_peor_caso(presupuestos["rag_k"]),
     )
-    base = ac.leer_json(args.base) if args.base and args.base.exists() else None
+    if args.base and not args.base.exists():
+        print(
+            f"::error::No existe la estimación de main ({args.base}), así que el costo del PR no se puede "
+            "comparar. Causa probable: falló el paso 'FinOps · estimación de main' o se cambió la ruta de "
+            "--base en el workflow. Revisa ese paso del job calidad."
+        )
+        return 1
+    base = ac.leer_json(args.base) if args.base else None
     etiquetas = {e.strip() for e in args.etiquetas.split(",") if e.strip()}
     errores, avisos = revisar(estimacion, presupuestos, base, etiquetas)
     avisos += avisos_de_precios(precios, args.hoy)
