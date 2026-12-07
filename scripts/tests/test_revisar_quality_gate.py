@@ -42,6 +42,18 @@ def test_reporte_sin_tarea_falla(tmp_path):
     assert codigo == 1
 
 
+def test_servidor_distinto_falla_sin_pedir_nada(tmp_path):
+    llamadas = []
+    contenido = "serverUrl=https://otro.example.com\nceTaskId=T1\n"
+    codigo, mensajes = q.revisar(reporte(tmp_path, contenido), "success", ANTES, llamadas.append)
+    assert codigo == 1 and mensajes[0].startswith("::error::") and "https://otro.example.com" in mensajes[0]
+    assert llamadas == []
+
+
+def test_constante_del_servidor():
+    assert q.SERVIDOR == SERVIDOR
+
+
 def test_quality_gate_en_verde(tmp_path):
     assert q.revisar(reporte(tmp_path), "success", DESPUES, api())[0] == 0
 

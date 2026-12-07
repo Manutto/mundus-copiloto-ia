@@ -6,7 +6,8 @@ igual si falla el Quality Gate o si falla por otra causa. Este script lo disting
 - Sin `.scannerwork/report-task.txt`, el escáner no llegó a subir el análisis (token, análisis
   automático encendido, configuración): falla siempre.
 - Con el análisis procesado, pide el estado del Quality Gate a la API de SonarCloud
-  (`api/ce/task` y `api/qualitygates/project_status`):
+  (`api/ce/task` y `api/qualitygates/project_status`), siempre en SERVIDOR: el serverUrl del
+  reporte no se usa para pedir nada (el token solo viaja a SonarCloud), y si no coincide, falla:
   - OK: termina en verde (salvo que el escáner haya fallado por otra causa);
   - ERROR: hasta el 2026-12-18 inclusive (hora de Chile) avisa con las condiciones que fallaron y
     termina en verde; desde el 2026-12-19 falla.
@@ -31,6 +32,7 @@ from pathlib import Path
 from typing import Callable
 
 REPORTE = Path(".scannerwork/report-task.txt")
+SERVIDOR = "https://sonarcloud.io"  # único destino de las peticiones con SONAR_TOKEN
 FIN_TRANSITORIA = dt.date(2026, 12, 18)  # último día en que un Quality Gate en rojo solo avisa
 ZONA = "America/Santiago"
 COMPARADORES = {"LT": "<", "GT": ">"}
@@ -77,16 +79,20 @@ def revisar(reporte: Path, escaneo: str, hoy: Callable[[], dt.date],
                    "Revisa la salida del paso 'Sonar · análisis y Quality Gate'."]
     datos = leer_reporte(reporte)
     servidor, tarea = datos.get("serverUrl", ""), datos.get("ceTaskId", "")
-    panel = datos.get("dashboardUrl", servidor)
+    panel = datos.get("dashboardUrl", SERVIDOR)
     if not servidor or not tarea:
         return 1, [f"::error::{reporte} no trae serverUrl ni ceTaskId: no se puede revisar el Quality Gate."]
+    if servidor.rstrip("/") != SERVIDOR:
+        return 1, [f"::error::{reporte} trae serverUrl={servidor}, distinto de {SERVIDOR}: no se consulta "
+                   "el Quality Gate para no enviar SONAR_TOKEN a otro servidor. Revisa sonar-project.properties "
+                   "y la configuración del escáner."]
     try:
-        estado_tarea = pedir(f"{servidor}/api/ce/task?id={urllib.parse.quote(tarea)}")["task"]
+        estado_tarea = pedir(f"{SERVIDOR}/api/ce/task?id={urllib.parse.quote(tarea)}")["task"]
         if estado_tarea.get("status") != "SUCCESS":
             return 1, [f"::error::SonarCloud no terminó de procesar el análisis (estado "
                        f"{estado_tarea.get('status')}). Revisa {panel}."]
         analisis = urllib.parse.quote(estado_tarea["analysisId"])
-        proyecto = pedir(f"{servidor}/api/qualitygates/project_status?analysisId={analisis}")["projectStatus"]
+        proyecto = pedir(f"{SERVIDOR}/api/qualitygates/project_status?analysisId={analisis}")["projectStatus"]
     except (urllib.error.URLError, KeyError, ValueError) as ex:
         return 1, [f"::error::No se pudo consultar el Quality Gate en SonarCloud ({ex}). Revisa {panel}."]
 
