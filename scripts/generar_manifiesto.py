@@ -12,7 +12,7 @@ versión usaron las mismas plantillas, modelos y corpus. El job imagen pone esa 
 OCI (mundus.agente.version) de las imágenes de backend y frontend; el manifiesto entrará a la imagen
 del asistente cuando exista (pendiente de I3 e I4).
 
-Uso: python scripts/generar_manifiesto.py --salida agente.json
+Uso: python scripts/generar_manifiesto.py (escribe agente.json en la raíz del repo)
 """
 
 from __future__ import annotations
@@ -59,13 +59,15 @@ def manifiesto(entorno: dict[str, str]) -> dict:
     return {"version": hashlib.sha256(canonico).hexdigest()[:12], "codigo": sha_del_codigo(), **datos}
 
 
+SALIDA = ac.RAIZ / "agente.json"  # fija: no se recibe por argumento (S8707)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--salida", type=ac.ruta_en_repo, default=ac.RAIZ / "agente.json")
-    args = parser.parse_args(argv)
+    parser.parse_args(argv)
     datos = manifiesto(dict(os.environ))
-    args.salida.parent.mkdir(parents=True, exist_ok=True)
-    args.salida.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
+    SALIDA.parent.mkdir(parents=True, exist_ok=True)
+    SALIDA.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(datos, ensure_ascii=False, indent=2))
     return 0
 
