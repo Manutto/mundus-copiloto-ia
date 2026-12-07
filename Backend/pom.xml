@@ -100,7 +100,17 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
-			<!-- Cobertura de las pruebas en XML para SonarCloud (DAS, sección 6.1). -->
+
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<systemPropertyVariables>
+					<mundus.precios.ruta>${project.basedir}/../eval/precios.yaml</mundus.precios.ruta>
+					</systemPropertyVariables>
+				</configuration>
+			</plugin>
+			<!-- Cobertura de las pruebas en XML para SonarCloud (DAS, sección 6.1). -->			
 			<plugin>
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>

@@ -362,6 +362,34 @@ CREATE TABLE IF NOT EXISTS rag_fragmento (
     indexado_en TIMESTAMPTZ DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS mundus_preinforme (
+    id BIGSERIAL PRIMARY KEY,
+    proyecto_id BIGINT NOT NULL REFERENCES mundus_proyecto(id),
+    proyecto_version INT NOT NULL,
+    version INT NOT NULL,
+    estado TEXT NOT NULL,
+    secciones_total INT NOT NULL DEFAULT 0,
+    secciones_listas INT NOT NULL DEFAULT 0,
+    creado_en TIMESTAMPTZ DEFAULT now(),
+    UNIQUE (proyecto_id, version)
+);
+CREATE TABLE IF NOT EXISTS mundus_preinforme_seccion (
+    id BIGSERIAL PRIMARY KEY,
+    preinforme_id BIGINT NOT NULL REFERENCES mundus_preinforme(id),
+    orden INT NOT NULL,
+    codigo TEXT NOT NULL,
+    estado TEXT,
+    contenido JSONB NOT NULL,
+    modelo TEXT,
+    uso_respaldo BOOLEAN,
+    tokens_entrada INT,
+    tokens_salida INT,
+    latencia_ms INT,
+    costo_usd NUMERIC(10,6),
+    evidencias_descartadas INT,
+    UNIQUE (preinforme_id, codigo)
+);
+
 CREATE INDEX IF NOT EXISTS rag_emb_hnsw ON rag_fragmento USING hnsw (embedding vector_cosine_ops);
 CREATE INDEX IF NOT EXISTS rag_tsv ON rag_fragmento USING gin (tsv);
 CREATE INDEX IF NOT EXISTS rag_filtros ON rag_fragmento (fuente_tipo, tipologia, seccion_ddp);
