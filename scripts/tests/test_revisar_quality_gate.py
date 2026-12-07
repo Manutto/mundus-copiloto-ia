@@ -95,5 +95,12 @@ def test_estado_inesperado_falla(tmp_path):
 def test_main_escribe_el_resumen(tmp_path, monkeypatch):
     resumen = tmp_path / "resumen.md"
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(resumen))
-    codigo = q.main(["--escaneo", "failure", "--reporte", str(tmp_path / "no-existe.txt")])
+    monkeypatch.chdir(tmp_path)  # sin .scannerwork/report-task.txt
+    codigo = q.main(["--escaneo", "failure"])
     assert codigo == 1 and "### SonarCloud" in resumen.read_text(encoding="utf-8")
+
+
+def test_main_no_acepta_ruta_de_reporte():
+    import pytest
+    with pytest.raises(SystemExit):
+        q.main(["--escaneo", "success", "--reporte", "../otro.txt"])

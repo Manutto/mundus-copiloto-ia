@@ -14,6 +14,7 @@ igual si falla el Quality Gate o si falla por otra causa. Este script lo disting
 - Si la API no responde o el análisis no terminó bien, falla.
 
 Uso (desde la raíz del repo): python scripts/revisar_quality_gate.py --escaneo <success|failure>
+El reporte se lee siempre de REPORTE: la ruta no se recibe por la línea de comandos.
 Lee el token de SONAR_TOKEN (nunca lo imprime). Devuelve 1 si el job debe fallar.
 """
 
@@ -120,9 +121,8 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--escaneo", required=True, help="outcome del paso del escáner (success o failure)")
-    parser.add_argument("--reporte", type=Path, default=REPORTE)
     args = parser.parse_args(argv)
-    codigo, mensajes = revisar(args.reporte, args.escaneo, hoy_en_chile)
+    codigo, mensajes = revisar(REPORTE, args.escaneo, hoy_en_chile)
     for mensaje in mensajes:
         print(mensaje)
     resumen = os.environ.get("GITHUB_STEP_SUMMARY")
