@@ -4,6 +4,61 @@ from pydantic import BaseModel, Field
 
 from rag.buscar import buscar_hibrido, obtener_modelo
 
+# Importar componentes de tu módulo llm
+from llm.cadena import crear_cadena_redaccion
+from llm.guardrails import aplicar_guardrails
+from llm.modelos import SeccionGenerada
+import time
+from typing import List, Optional
+
+# Estructura del payload que enviará el backend Java
+class SolicitudSeccion(BaseModel):
+    codigo_seccion: str
+    titulo_seccion: str
+    datos_proyecto: str
+    contexto_rag: List[str]  # Lista de fragmentos de referencia con sus IDs
+
+@app.post("/api/v1/generar-seccion", response_model=SeccionGenerada)
+async def generar_seccion(solicitud: SolicitudSeccion):
+    try:
+        inicio = time.time()
+        
+        # 1. Obtener la cadena de redacción (con fallback Cloud -> Ollama)
+        cadena = crear_cadena_redaccion()
+        
+        # 2. Preparar los inputs para el Prompt
+        contexto_texto = "\n".join([f"- ID: {f}" for f in solicitud.contexto_rag])
+        
+        input_datos = {
+            "codigo_seccion": solicitud.codigo_seccion,
+            "titulo_seccion": solicitud.titulo_seccion,
+            "datos_proyecto": solicitud.datos_proyecto,
+            "contexto_rag": contexto_texto
+        }
+        
+        # 3. Invocar al LLM a través de LangChain
+        resultado_bruto = cadena.invoke(input_datos)
+        
+        if isinstance(resultado_bruto, dict) and "parsed" in resultado_bruto:
+            seccion_generada = resultado_bruto["parsed"]
+        else:
+            seccion_generada = resultado_bruto
+
+        # 4. Aplicar los Guardrails de trazabilidad y evidencias
+        fragmentos_ids = [f.split(":")[0].replace("- ID:", "").strip() for f in solicitud.contexto_rag]
+        seccion_validada = aplicar_guardrails(seccion_generada, fragmentos_ids)
+        
+        # 5. Calcular metadatos de latencia y agregarlos
+        latencia = round(time.time() - inicio, 2)
+        if seccion_validada.metadatos is None:
+            seccion_validada.metadatos = {}
+        seccion_validada.metadatos["latencia_segundos"] = latencia
+
+        return seccion_validada
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error en la generación del LLM: {str(e)}")
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
