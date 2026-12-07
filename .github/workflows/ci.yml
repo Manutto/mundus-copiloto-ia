@@ -1,6 +1,6 @@
 # Pipeline del Copiloto IA Mundus (DAS, sección 6). Jobs `calidad` (PR ci-calidad, más los pasos de
-# agentops), `evaluacion` (PR ci-agentops), `seguridad` (PR ci-seguridad) e `imagen` (PR ci-imagen);
-# `entrega` llega después de E3.
+# agentops), `evaluacion` (PR ci-agentops), `seguridad` (PR ci-seguridad), `imagen` (PR ci-imagen)
+# y `sonar` (PR ci-sonar, no obligatorio en el ruleset); `entrega` llega después de E3.
 name: CI
 
 on:
@@ -106,8 +106,10 @@ jobs:
       # 5. Agentops (DAS 5.2 y 13): scripts con dependencias fijadas por hash, plantillas y contenido de ejemplo.
       - name: Agentops · dependencias de scripts/ (con hashes)
         run: python -m pip install --only-binary ':all:' --require-hashes -r scripts/requirements.txt
-      - name: Agentops · pruebas de scripts/
-        run: python -m pytest scripts/tests -q
+      - name: Agentops · pruebas de scripts/ (con cobertura para SonarCloud)
+        run: python -m pytest scripts/tests -q --cov=scripts --cov-report=xml:scripts/coverage.xml
+      - name: Agentops · comprobar el reporte de cobertura de scripts/
+        run: test -s scripts/coverage.xml
       - name: Agentops · validar plantillas de prompt
         run: python scripts/validar_plantillas.py
       - name: Agentops · contenido de ejemplo pendiente (DAS 13)
@@ -208,7 +210,8 @@ jobs:
           docker compose -p mundus-ci-${{ github.run_id }}
           -f compose.yaml -f compose.test.yaml down -v
 
-      # 11. Reportes como artefacto por 7 días, aunque algo falle.
+      # 11. Reportes como artefacto por 7 días, aunque algo falle. El job sonar usa la cobertura
+      # (JaCoCo, lcov y scripts/coverage.xml) y las clases compiladas del backend.
       - name: Guardar reportes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -219,9 +222,108 @@ jobs:
           path: |
             Backend/target/site/jacoco/
             Backend/target/surefire-reports/
+            Backend/target/classes/
+            Backend/target/test-classes/
             Frontend/coverage/
+            scripts/coverage.xml
             eval/resultados/
             finops/
+
+  sonar:
+    name: sonar
+    # Después de calidad, con sus reportes (DAS, sección 7). No es check obligatorio del ruleset.
+    needs: calidad
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Descargar el código (historial completo, para el código nuevo y el blame)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Sonar · comprobar SONAR_TOKEN
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::error::Falta el secret SONAR_TOKEN, así que no se puede analizar en SonarCloud. Causa probable: el secret no está en Settings > Secrets and variables > Actions del repo, o el PR viene de un fork (GitHub no les pasa los secrets). Pídele al dueño del repo que lo revise (DAS, sección 7)."
+            exit 1
+          fi
+          echo "SONAR_TOKEN configurado."
+
+      - name: Sonar · comprobar que el análisis automático esté apagado
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        # API no documentada de SonarCloud (la usa su interfaz web). Falla solo si la respuesta dice
+        # explícitamente que está encendido; si el campo no existe o la respuesta es otra, solo avisa.
+        run: |
+          clave="$(sed -n 's/^sonar.projectKey=//p' sonar-project.properties)"
+          # El token va a curl por stdin (-K -), no en la línea de comandos.
+          respuesta="$(printf 'user = "%s:"\n' "$SONAR_TOKEN" | curl --proto '=https' --tlsv1.2 -sS -K - \
+            "https://sonarcloud.io/api/autoscan/eligibility?autoEnable=false&projectKey=$clave" || true)"
+          encendido="$(printf '%s' "$respuesta" | python3 -c 'import json, sys
+          try:
+              datos = json.load(sys.stdin)
+          except ValueError:
+              datos = None
+          valor = datos.get("isAutoscanEnabled") if isinstance(datos, dict) else None
+          print("si" if valor is True else "no" if valor is False else "desconocido")')"
+          if [ "$encendido" = "si" ]; then
+            echo "::error::El análisis automático de SonarCloud está encendido para $clave. Con él encendido, el análisis del pipeline falla. Apágalo en SonarCloud: Administration > Analysis Method > Automatic Analysis (lo hace el dueño del proyecto; DAS, sección 7)."
+            exit 1
+          elif [ "$encendido" = "no" ]; then
+            echo "Análisis automático apagado."
+          else
+            echo "::warning::No se pudo comprobar el análisis automático (la respuesta no trae isAutoscanEnabled como true o false). Si el escáner falla con 'Automatic Analysis is enabled', apágalo en SonarCloud: Administration > Analysis Method."
+          fi
+
+      - name: Sonar · descargar los reportes de calidad
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: reportes-calidad
+          path: .
+
+      - name: Sonar · comprobar los reportes de cobertura y las clases
+        run: |
+          faltan=0
+          for archivo in Backend/target/site/jacoco/jacoco.xml Frontend/coverage/lcov.info scripts/coverage.xml; do
+            if [ ! -s "$archivo" ]; then
+              echo "::error::Falta $archivo en el artefacto reportes-calidad. Revisa el paso de cobertura correspondiente del job calidad."
+              faltan=1
+            fi
+          done
+          if [ ! -d Backend/target/classes ]; then
+            echo "::error::Faltan las clases compiladas (Backend/target/classes) en el artefacto. Revisa el paso mvnw verify del job calidad."
+            faltan=1
+          fi
+          exit "$faltan"
+
+      # Vitest escribe las rutas del lcov relativas a Frontend/ (SF:src/...); Sonar las resuelve
+      # desde la raíz del repo.
+      - name: Sonar · rutas del lcov relativas a la raíz
+        run: sed -i -E 's#^SF:([^/])#SF:Frontend/\1#' Frontend/coverage/lcov.info
+
+      # continue-on-error: el paso siguiente decide si un fallo es del Quality Gate (regla
+      # transitoria) o del escáner (token, análisis automático, configuración), que falla siempre.
+      - name: Sonar · análisis y Quality Gate
+        id: escaneo
+        continue-on-error: true
+        uses: SonarSource/sonarqube-scan-action@59202af334b4ba7b5db01b701b8e79f8b3bef0f4 # v8.5.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >-
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=300
+
+      # Regla transitoria (DAS 7): hasta el 2026-12-18 inclusive (hora de Chile) un Quality Gate en
+      # rojo solo avisa con las condiciones que fallaron; desde el 2026-12-19 falla.
+      - name: Sonar · resultado del Quality Gate
+        if: ${{ !cancelled() && steps.escaneo.outcome != 'skipped' }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: python3 scripts/revisar_quality_gate.py --escaneo "${{ steps.escaneo.outcome }}"
 
   seguridad:
     name: seguridad

@@ -13,6 +13,7 @@ Documento de Arquitectura y Estándares del proyecto. Fija **cómo se construye,
 - El pipeline pasa de 3 a **5 jobs**: `calidad`, `seguridad`, `evaluacion`, `imagen` y `entrega`.
 - Se agrega **FinOps para el LLM** (sección 12): presupuestos, tabla de precios versionada, estimación de costo en cada PR, topes de gasto en la evaluación, costo por proyecto y palancas de ahorro.
 - Se fijan las decisiones de la importación: repo público, datos del cliente fuera y regla transitoria del asistente.
+- Corrección del 2026-12-06 (PR `chore/ci-sonar`, D28): SonarCloud corre en un job propio, `sonar`, después de `calidad` y fuera de los checks obligatorios (secciones 6.1, 7 y 9); New Code = 30 días; sin `SONAR_HOST_URL`.
 - La tabla de la sección 3 se completa con los valores reales de los archivos del repo (2026-12-04), con la lista de pendientes para el PR de versiones (sección 3.1) y la nota de Python (sección 3.2). Corrección del 2026-12-05: Node 22.23.5 en `Frontend/.nvmrc` y Python 3.11.18 en `.python-version`.
 - Se agregan: la regla del contenido de ejemplo (sección 5.5), las imágenes sin usuario root (sección 6.4), la regla de Hadolint DL3008 (sección 6.2), `pip-audit` sobre `Preparador/` (sección 6.2), el plan B de SonarQube local (sección 7) y la instalación de Lefthook en Windows (sección 10).
 
@@ -258,12 +259,13 @@ Si un chequeo falla, el job falla. Es un **check obligatorio** del ruleset.
 
 Un solo workflow, `.github/workflows/ci.yml`. Corre en cada `pull_request` y en cada `push` a `main`, y también a mano (`workflow_dispatch`). Usa `permissions: contents: read` por defecto y `concurrency` que cancela las ejecuciones viejas del mismo PR.
 
-Sigue el flujo **Commit → Test → Evaluación → Build → Deploy** y tiene **cinco jobs**. Sus nombres son exactamente `calidad`, `seguridad`, `evaluacion`, `imagen` y `entrega`, porque el ruleset los exige por nombre.
+Sigue el flujo **Commit → Test → Evaluación → Build → Deploy** y tiene **cinco jobs**. Sus nombres son exactamente `calidad`, `seguridad`, `evaluacion`, `imagen` y `entrega`, porque el ruleset los exige por nombre. Además, el job `sonar` (sección 7) corre después de `calidad` y no es check obligatorio.
 
 ```
 calidad ──┬──▶ evaluacion ──┐
           │                 ├──▶ imagen ──▶ entrega (solo main)
 seguridad ┴─────────────────┘
+calidad ──▶ sonar (no obligatorio)
 ```
 
 **Orden de implementación** (un PR por etapa): `chore/version-python` → `ci-calidad` → `ci-agentops` → `ci-seguridad` → `ci-imagen-sonar`. Después de E3: nivel 2 con topes, job `entrega` y observabilidad.
@@ -289,11 +291,8 @@ Corre con un service container de PostgreSQL + pgvector fijado por digest.
 7. **Estimación de costo (FinOps):** `scripts/estimar_costo.py` calcula el costo estimado por proyecto y lo compara con el presupuesto y con `main` (sección 12.3).
 8. **Mutación:** el script de la sección 5.5.
 9. **E2E con Docker:** `docker compose -p mundus-ci-${{ github.run_id }} -f compose.yaml -f compose.test.yaml run --rm tests`, y siempre `down -v` al final.
-10. **SonarCloud:**
-   - validar que los reportes de cobertura existan;
-   - escanear;
-   - esperar el Quality Gate. Si falla, el job falla.
-11. **Guardar los reportes** como artefacto por 7 días, aunque algo falle (`if: always()`).
+10. **SonarCloud:** se movió al job `sonar` (sección 7). `calidad` genera los tres reportes de cobertura (JaCoCo, `lcov.info` y `scripts/coverage.xml` con `pytest-cov`) y comprueba que existan.
+11. **Guardar los reportes** como artefacto por 7 días, aunque algo falle (`if: always()`). El artefacto incluye las clases compiladas del backend, que usa el job `sonar`.
 
 ### 6.2 Job `seguridad`: ¿hay algo peligroso?
 
@@ -377,17 +376,26 @@ Antes de usarlas se verifican contra sus releases oficiales. Ninguna se escribe 
 - **Un proyecto para todo el repositorio**, configurado en `sonar-project.properties`:
   - `sonar.sources`: el código fuente del backend, del frontend, del asistente y de `Preparador/` (sin pruebas);
   - `sonar.tests` y `sonar.test.inclusions`: las carpetas de pruebas;
-  - `sonar.java.binaries`: las clases compiladas del backend, por eso el escaneo va **después** del build en el mismo job;
-  - `sonar.coverage.jacoco.xmlReportPaths`, `sonar.javascript.lcov.reportPaths` y `sonar.python.coverage.reportPaths`: los tres reportes.
-- **Exclusiones:** solo el código generado y los componentes de terceros (`**/dist/**`, `**/target/**`, `**/node_modules/**`). Cualquier otra exclusión necesita una justificación escrita en este DAS.
+  - `sonar.java.binaries`: las clases compiladas del backend, que llegan del job `calidad` en el artefacto `reportes-calidad`;
+  - `sonar.coverage.jacoco.xmlReportPaths`, `sonar.javascript.lcov.reportPaths` y `sonar.python.coverage.reportPaths`: los tres reportes (backend, frontend y `scripts/`). La cobertura de `Asistente/` se agrega con la regla transitoria de la sección 5.5.
+- **Job `sonar`** (en `.github/workflows/ci.yml`), después de `calidad` (`needs: calidad`):
+  1. falla con un mensaje claro si falta el secret `SONAR_TOKEN` (también pasa en un PR desde un fork, que no recibe secrets);
+  2. comprueba que el análisis automático esté apagado. Usa una API no documentada de SonarCloud (`api/autoscan/eligibility`) y falla con un mensaje claro **solo** si la respuesta dice explícitamente que está encendido (`isAutoscanEnabled: true`). Si el campo no existe o la respuesta es otra, solo avisa y decide el escáner, que también falla con el análisis automático encendido;
+  3. descarga el artefacto `reportes-calidad` y comprueba que estén los tres reportes y las clases;
+  4. reescribe las rutas del `lcov.info` (Vitest las deja relativas a `Frontend/`) para que se resuelvan desde la raíz;
+  5. escanea con `SonarSource/sonarqube-scan-action` fijada por SHA y espera el Quality Gate (`-Dsonar.qualitygate.wait=true`), con `continue-on-error`;
+  6. `scripts/revisar_quality_gate.py` decide el resultado con las APIs de SonarCloud (`api/ce/task` y `api/qualitygates/project_status`): Quality Gate en verde, el job pasa; en rojo, aplica la regla transitoria de abajo. Si el escáner no subió el análisis (token, análisis automático, configuración), si el análisis no se procesó o si la API no responde, el job **falla siempre**.
+- **Regla transitoria del Quality Gate:** hasta el **18-12-2026 inclusive** (hora de Santiago, igual que el aviso de `ejemplo: true` de la sección 5.5), un Quality Gate en rojo muestra un aviso (`::warning::`) con las condiciones que fallaron y el job termina en verde. **Desde el 19-12-2026** falla (`::error::`). Motivo: con New Code = 30 días, el código importado el 04-12-2026 cuenta como nuevo y su cobertura está bajo el 80 %. La regla no baja umbrales ni agrega exclusiones.
+- **`sonar` no es check obligatorio** del ruleset `proteger-main` (sección 9) hasta después de E3: el Quality Gate se revisa en cada PR, pero no bloquea el merge.
+- **Exclusiones:** solo el código generado y los componentes de terceros (`**/dist/**`, `**/target/**`, `**/node_modules/**`). Cualquier otra exclusión necesita una justificación escrita en este DAS. Las pruebas también aparecen en `sonar.exclusions`, pero no dejan de analizarse: salen de `sonar.sources` porque están en `sonar.tests`, y así no cuentan como código por cubrir.
 - **Quality Gate "Sonar way":**
   - cobertura de código nuevo ≥ 80 %;
   - duplicación ≤ 3 %;
   - ratings A;
   - hotspots revisados.
 
-  New Code = "Previous version". El análisis automático de SonarCloud se **apaga**: el análisis lo hace el pipeline.
-- **Secrets del repo:** `SONAR_TOKEN` y `SONAR_HOST_URL` (`https://sonarcloud.io`).
+  New Code = **"Number of days", 30 días** (el proyecto no usa `sonar.projectVersion`, así que "Previous version" no sirve). El análisis automático de SonarCloud se **apaga**: el análisis lo hace el pipeline.
+- **Secret del repo:** solo `SONAR_TOKEN`. `SONAR_HOST_URL` **no** hace falta con SonarCloud (README de `sonarqube-scan-action` v8.5.0).
 - **Visibilidad:** el repo es **público**, condición para usar SonarCloud gratis. Por eso los datos del cliente quedan fuera (sección 4, regla 6).
 - **Plan B (si SonarCloud no está disponible):** SonarQube Community en Docker local, con imagen y versión fijas por digest, contenedores con nombres propios (`mundus-sonarqube` y su base) y sin tocar otros contenedores. El análisis se corre con el mismo `sonar-project.properties` y la evidencia del Quality Gate (captura y reporte) se guarda en `docs/evidencias/`.
 
@@ -440,12 +448,12 @@ Si un archivo prohibido ya está en el repo: se saca con `git rm --cached <archi
    - prohibido borrar la rama;
    - prohibido el force push;
    - PR obligatorio con **1 aprobación**;
-   - checks requeridos: `calidad`, `seguridad`, `evaluacion` e `imagen` (`entrega` no, porque corre después del merge);
+   - checks requeridos: `calidad`, `seguridad`, `evaluacion` e `imagen` (`entrega` no, porque corre después del merge; `sonar` no, hasta después de E3, sección 7);
    - **lista de excepciones vacía**, tampoco para el dueño;
    - se activa recién cuando `main` esté en verde con todos los checks.
 2. **Merge commit** habilitado; **squash y rebase deshabilitados**.
 3. **Borrado automático** de ramas al unir.
-4. **Secrets:** `SONAR_TOKEN`, `SONAR_HOST_URL` y la key del LLM (solo la usa el nivel 2 del job `evaluacion`). Nunca se imprimen.
+4. **Secrets:** `SONAR_TOKEN` y la key del LLM (solo la usa el nivel 2 del job `evaluacion`). Nunca se imprimen.
 5. **Ramas:** `feature/B0x-descripcion`, `fix/…`, `chore/…` y `docs/…`.
 6. **Commits:** pequeños, en español, que expliquen qué cambia y por qué. Sin líneas de atribución a herramientas de IA (`Co-Authored-By`, "Generated with…").
 7. **PRs:** una descripción con qué cambia, cómo se probó, si toca un contrato y, si toca una plantilla o el modelo, el resultado de la evaluación nivel 2. Un PR no mezcla una subida de versión con funcionalidad.
