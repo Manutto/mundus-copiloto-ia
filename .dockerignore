@@ -9,3 +9,5 @@
 !Preparador/requirements.txt
 !Preparador/extractor.py
 !.dockerignore
+!eval/
+!eval/precios.yaml
