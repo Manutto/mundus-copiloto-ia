@@ -1,3 +1,4 @@
+import secrets
 import json
 import sys
 from pathlib import Path
@@ -16,7 +17,7 @@ sys.path.insert(0, str(RAIZ / "Asistente"))
 @pytest.fixture
 def adaptador(monkeypatch):
     for nombre, valor in {"DB_NAME": "mundus_test", "DB_USER": "postgres",
-                          "DB_PASSWORD": "prueba", "DB_PORT": "5434"}.items():
+                          "DB_PASSWORD": secrets.token_hex(16), "DB_PORT": "5434"}.items():
         monkeypatch.setenv(nombre, valor)
     from rag import retriever
     return retriever
