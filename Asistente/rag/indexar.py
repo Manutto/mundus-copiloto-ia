@@ -61,7 +61,6 @@ def parsear_registro(datos: dict) -> dict | None:
 def insertar_lote(cursor, modelo: SentenceTransformer, lote: list[dict]) -> int:
     if not lote:
         return 0
-    # Evita recalcular embeddings de fragmentos con el mismo texto y modelo.
     lote = list({item["id"]: item for item in lote}.values())
     cursor.execute(
         "SELECT id, sha256_texto, modelo_embedding FROM rag_fragmento WHERE id = ANY(%s)",
@@ -76,7 +75,6 @@ def insertar_lote(cursor, modelo: SentenceTransformer, lote: list[dict]) -> int:
         else:
             pendientes.append(item)
 
-    # Los metadatos pueden corregirse sin regenerar el vector.
     if sin_cambio:
         cursor.executemany(
             """

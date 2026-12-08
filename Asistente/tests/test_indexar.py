@@ -1,4 +1,3 @@
-"""Pruebas de B06 sin conexión a PostgreSQL ni descarga del modelo."""
 from unittest.mock import Mock
 
 from rag import indexar
