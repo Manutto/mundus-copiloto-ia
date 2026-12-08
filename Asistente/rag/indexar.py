@@ -3,25 +3,27 @@ import hashlib
 import json
 import os
 import psycopg
-from dotenv import load_dotenv
+from dotenv import find_dotenv, load_dotenv
 from pgvector.psycopg import register_vector
 from sentence_transformers import SentenceTransformer
 
-load_dotenv(dotenv_path="../.env")
+load_dotenv(find_dotenv())
 
-DB_HOST = os.getenv("DB_HOST", "localhost")
-DB_NAME = os.getenv("DB_NAME", "mundus")
-DB_USER = os.getenv("DB_USER", "postgres")
-DB_PASS = os.getenv("DB_PASS", "postgres")
-DB_PORT = os.getenv("DB_PORT", "5432")
-
-MODELO_NOMBRE = "intfloat/multilingual-e5-base"
+MODELO_NOMBRE = os.getenv("EMBEDDING_MODEL", "intfloat/multilingual-e5-base")
 RUTA_DEFECTO = "output/ingesta/2026-10-20-final/fragmentos.jsonl"
+FUENTES_INDEXABLES = {"GUIA", "CRITERIO", "PAS", "DDP"}
+
+
+def _req_env(nombre: str) -> str:
+    valor = os.getenv(nombre)
+    if not valor:
+        raise RuntimeError(f"Falta la variable de entorno requerida: {nombre}")
+    return valor
 
 
 def parsear_registro(datos: dict) -> dict | None:
-    texto = (datos.get("texto") or "").strip()
-    if not texto:
+    texto = datos.get("texto") or ""
+    if len(texto.strip()) < 80:
         return None
 
     fuente = datos.get("fuente") or {}
@@ -57,10 +59,45 @@ def parsear_registro(datos: dict) -> dict | None:
 
 
 def insertar_lote(cursor, modelo: SentenceTransformer, lote: list[dict]) -> int:
-    textos_e5 = [f"passage: {item['texto']}" for item in lote]
+    if not lote:
+        return 0
+    # Evita recalcular embeddings de fragmentos con el mismo texto y modelo.
+    lote = list({item["id"]: item for item in lote}.values())
+    cursor.execute(
+        "SELECT id, sha256_texto, modelo_embedding FROM rag_fragmento WHERE id = ANY(%s)",
+        ([item["id"] for item in lote],),
+    )
+    existentes = {fid: (sha, nombre) for fid, sha, nombre in cursor.fetchall()}
+    pendientes = []
+    sin_cambio = []
+    for item in lote:
+        if existentes.get(item["id"]) == (item["sha256_texto"], MODELO_NOMBRE):
+            sin_cambio.append(item)
+        else:
+            pendientes.append(item)
+
+    # Los metadatos pueden corregirse sin regenerar el vector.
+    if sin_cambio:
+        cursor.executemany(
+            """
+            UPDATE rag_fragmento SET
+                fuente_tipo = %(fuente_tipo)s, documento_id = %(documento_id)s,
+                expediente_id = %(expediente_id)s, titulo = %(titulo)s,
+                tipologia = %(tipologia)s, seccion_ddp = %(seccion_ddp)s, pagina = %(pagina)s
+            WHERE id = %(id)s AND ROW(fuente_tipo, documento_id, expediente_id, titulo,
+                tipologia, seccion_ddp, pagina) IS DISTINCT FROM
+                ROW(%(fuente_tipo)s::text, %(documento_id)s::bigint, %(expediente_id)s::text,
+                    %(titulo)s::text, %(tipologia)s::text, %(seccion_ddp)s::text, %(pagina)s::int)
+            """,
+            sin_cambio,
+        )
+    if not pendientes:
+        return 0
+
+    textos_e5 = [f"passage: {item['texto']}" for item in pendientes]
     vectores = modelo.encode(
         textos_e5,
-        batch_size=len(lote),
+        batch_size=len(pendientes),
         normalize_embeddings=True,
         show_progress_bar=False,
     )
@@ -80,7 +117,7 @@ def insertar_lote(cursor, modelo: SentenceTransformer, lote: list[dict]) -> int:
             MODELO_NOMBRE,
             vec.tolist(),
         )
-        for item, vec in zip(lote, vectores)
+        for item, vec in zip(pendientes, vectores, strict=True)
     ]
 
     cursor.executemany(
@@ -91,7 +128,19 @@ def insertar_lote(cursor, modelo: SentenceTransformer, lote: list[dict]) -> int:
             modelo_embedding, embedding
         )
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-        ON CONFLICT (id) DO NOTHING
+        ON CONFLICT (id) DO UPDATE SET
+            fuente_tipo = EXCLUDED.fuente_tipo,
+            documento_id = EXCLUDED.documento_id,
+            expediente_id = EXCLUDED.expediente_id,
+            titulo = EXCLUDED.titulo,
+            tipologia = EXCLUDED.tipologia,
+            seccion_ddp = EXCLUDED.seccion_ddp,
+            pagina = EXCLUDED.pagina,
+            texto = EXCLUDED.texto,
+            sha256_texto = EXCLUDED.sha256_texto,
+            modelo_embedding = EXCLUDED.modelo_embedding,
+            embedding = EXCLUDED.embedding,
+            indexado_en = now()
         """,
         filas,
     )
@@ -105,15 +154,23 @@ def main():
     parser.add_argument("--lote", type=int, default=64, help="Tamaño de lote para embeddings")
     args = parser.parse_args()
 
+    if args.lote < 1 or (args.limite is not None and args.limite < 0):
+        parser.error("--lote debe ser positivo y --limite no negativo")
+
+    conexion = {
+        "dbname": _req_env("DB_NAME"),
+        "user": _req_env("DB_USER"),
+        "password": _req_env("DB_PASSWORD"),
+        "host": os.getenv("DB_HOST", "127.0.0.1"),
+        "port": _req_env("DB_PORT"),
+    }
     print(f"Cargando modelo {MODELO_NOMBRE}...")
     modelo = SentenceTransformer(MODELO_NOMBRE)
-
-    conn = psycopg.connect(
-        dbname=DB_NAME, user=DB_USER, password=DB_PASS, host=DB_HOST, port=DB_PORT
-    )
+    conn = psycopg.connect(**conexion)
     register_vector(conn)
 
     total_procesados = 0
+    total_vectorizados = 0
     lote = []
 
     with conn.cursor() as cursor, open(args.archivo, "r", encoding="utf-8") as f:
@@ -126,24 +183,26 @@ def main():
                 continue
 
             registro = parsear_registro(json.loads(linea))
-            if not registro:
+            if not registro or registro["fuente_tipo"] not in FUENTES_INDEXABLES:
                 continue
 
             lote.append(registro)
 
             if len(lote) >= args.lote:
-                total_procesados += insertar_lote(cursor, modelo, lote)
+                total_vectorizados += insertar_lote(cursor, modelo, lote)
+                total_procesados += len(lote)
                 conn.commit()
-                print(f"Indexados: {total_procesados}")
+                print(f"Procesados: {total_procesados}; vectorizados: {total_vectorizados}")
                 lote.clear()
 
         if lote:
-            total_procesados += insertar_lote(cursor, modelo, lote)
+            total_vectorizados += insertar_lote(cursor, modelo, lote)
+            total_procesados += len(lote)
             conn.commit()
-            print(f"Indexados: {total_procesados}")
+            print(f"Procesados: {total_procesados}; vectorizados: {total_vectorizados}")
 
     conn.close()
-    print(f"Listo. Total procesados: {total_procesados}")
+    print(f"Listo. Procesados: {total_procesados}; vectorizados: {total_vectorizados}")
 
 
 if __name__ == "__main__":
