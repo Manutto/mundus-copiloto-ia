@@ -1,4 +1,4 @@
-package com.mundusTest.pptest;
+package com.mundusTest.pptest.support;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
