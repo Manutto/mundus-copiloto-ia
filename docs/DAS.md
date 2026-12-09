@@ -245,7 +245,7 @@ Si un chequeo falla, el job falla. Es un **check obligatorio** del ruleset.
 
 **Cobertura mínima:** 80 % del **código nuevo**, medida por SonarCloud. Ese umbral no se baja ni se excluyen archivos para alcanzarlo.
 
-**Regla transitoria del asistente:** la cobertura y la imagen del asistente son obligatorias cuando exista `Asistente/Dockerfile` **o** desde el **16-12-2026**, lo que pase primero. La fecha se compara en un paso de shell del workflow, no en una expresión de Actions. Las pruebas de `/rag` son responsabilidad de I3 y las de `/llm`, de I4.
+**Regla transitoria del asistente:** la cobertura y la imagen del asistente son obligatorias cuando exista `Asistente/Dockerfile` **o** desde el **16-12-2026**, lo que pase primero. La fecha se compara en un paso de shell del workflow, no en una expresión de Actions. Las pruebas de `/rag` son responsabilidad de I3 y las de `/llm`, de I4. Desde el PR `chore/ci-cobertura-python` (D31), la cobertura de `Asistente/` se mide en el paso de recuperación del RAG (`pytest Asistente/tests --cov=Asistente`) y se reporta a SonarCloud en `Asistente/coverage.xml`. El mínimo de 80 % en el código nuevo de `Asistente/` sigue dependiendo de las pruebas de I3 e I4, y es obligatorio desde el 16-12-2026.
 
 **Contenido de ejemplo:** mientras los dueños entregan el contenido real (sección 13), el pipeline corre sus scripts sobre contenido de ejemplo marcado con `ejemplo: true` (plantillas, precios, presupuestos, casos de evaluación y set dorado). El contenido de ejemplo debe pasar los mismos umbrales que el real: ningún paso se omite ni se rebaja. Un paso de shell busca `ejemplo: true` en esos archivos:
 
@@ -284,14 +284,14 @@ Corre con un service container de PostgreSQL + pgvector fijado por digest.
 3. **Asistente:**
    - instalar desde el lock;
    - `ruff check` y `ruff format --check`;
-   - `pytest` con cobertura (`coverage.xml`), con el LLM y los embeddings simulados (regla transitoria, sección 5.5).
+   - `pytest` con cobertura (`Asistente/coverage.xml`), con el LLM y los embeddings simulados (regla transitoria, sección 5.5). Hasta que exista el lock del asistente, `Asistente/tests` corre con cobertura en el paso de recuperación del RAG (punto 6), con el lock temporal `eval/rag/requirements-ci.txt` (D31).
 4. **Contratos:** `validar_ejemplos.py`.
 5. **Plantillas de prompt:** `scripts/validar_plantillas.py` (sección 5.2).
 6. **Recuperación del RAG:** `test_recuperacion.py` con el set dorado, con el modelo e5 en cache (sección 5.2).
 7. **Estimación de costo (FinOps):** `scripts/estimar_costo.py` calcula el costo estimado por proyecto y lo compara con el presupuesto y con `main` (sección 12.3).
 8. **Mutación:** el script de la sección 5.5.
 9. **E2E con Docker:** `docker compose -p mundus-ci-${{ github.run_id }} -f compose.yaml -f compose.test.yaml run --rm tests`, y siempre `down -v` al final.
-10. **SonarCloud:** se movió al job `sonar` (sección 7). `calidad` genera los tres reportes de cobertura (JaCoCo, `lcov.info` y `scripts/coverage.xml` con `pytest-cov`) y comprueba que existan.
+10. **SonarCloud:** se movió al job `sonar` (sección 7). `calidad` genera los cuatro reportes de cobertura (JaCoCo, `lcov.info`, y `scripts/coverage.xml` y `Asistente/coverage.xml` con `pytest-cov`) y comprueba que existan.
 11. **Guardar los reportes** como artefacto por 7 días, aunque algo falle (`if: always()`). El artefacto incluye las clases compiladas del backend, que usa el job `sonar`.
 
 ### 6.2 Job `seguridad`: ¿hay algo peligroso?
@@ -377,11 +377,11 @@ Antes de usarlas se verifican contra sus releases oficiales. Ninguna se escribe 
   - `sonar.sources`: el código fuente del backend, del frontend, del asistente y de `Preparador/` (sin pruebas);
   - `sonar.tests` y `sonar.test.inclusions`: las carpetas de pruebas;
   - `sonar.java.binaries`: las clases compiladas del backend, que llegan del job `calidad` en el artefacto `reportes-calidad`;
-  - `sonar.coverage.jacoco.xmlReportPaths`, `sonar.javascript.lcov.reportPaths` y `sonar.python.coverage.reportPaths`: los tres reportes (backend, frontend y `scripts/`). La cobertura de `Asistente/` se agrega con la regla transitoria de la sección 5.5.
+  - `sonar.coverage.jacoco.xmlReportPaths`, `sonar.javascript.lcov.reportPaths` y `sonar.python.coverage.reportPaths`: los cuatro reportes (backend, frontend, `scripts/` y `Asistente/`; los dos de Python separados por coma). El mínimo de cobertura de `Asistente/` sigue la regla transitoria de la sección 5.5.
 - **Job `sonar`** (en `.github/workflows/ci.yml`), después de `calidad` (`needs: calidad`):
   1. falla con un mensaje claro si falta el secret `SONAR_TOKEN` (también pasa en un PR desde un fork, que no recibe secrets);
   2. comprueba que el análisis automático esté apagado. Usa una API no documentada de SonarCloud (`api/autoscan/eligibility`) y falla con un mensaje claro **solo** si la respuesta dice explícitamente que está encendido (`isAutoscanEnabled: true`). Si el campo no existe o la respuesta es otra, solo avisa y decide el escáner, que también falla con el análisis automático encendido;
-  3. descarga el artefacto `reportes-calidad` y comprueba que estén los tres reportes y las clases;
+  3. descarga el artefacto `reportes-calidad` y comprueba que estén los cuatro reportes y las clases;
   4. reescribe las rutas del `lcov.info` (Vitest las deja relativas a `Frontend/`) para que se resuelvan desde la raíz;
   5. escanea con `SonarSource/sonarqube-scan-action` fijada por SHA y espera el Quality Gate (`-Dsonar.qualitygate.wait=true`), con `continue-on-error`;
   6. `scripts/revisar_quality_gate.py` decide el resultado con las APIs de SonarCloud (`api/ce/task` y `api/qualitygates/project_status`): Quality Gate en verde, el job pasa; en rojo, aplica la regla transitoria de abajo. Si el escáner no subió el análisis (token, análisis automático, configuración), si el análisis no se procesó o si la API no responde, el job **falla siempre**.
