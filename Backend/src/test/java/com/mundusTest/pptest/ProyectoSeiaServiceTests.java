@@ -7,6 +7,7 @@ import com.mundusTest.pptest.config.SeiaApiConfig;
 import com.mundusTest.pptest.controller.ProyectoSeiaController;
 import com.mundusTest.pptest.service.ProyectoSeiaFiltros;
 import com.mundusTest.pptest.service.ProyectoSeiaService;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -48,6 +49,38 @@ public class ProyectoSeiaServiceTests {
       RestClient.builder().baseUrl(SeiaApiConfig.URL_BASE_SEIA);
   private final MockRestServiceServer mockServer = MockRestServiceServer.bindTo(builder).build();
   private final ProyectoSeiaService service = new ProyectoSeiaService(builder.build());
+
+  @Test
+  void encuentraCandidatosDdpEnDiaYEiaConLosFiltrosSolicitados() {
+    LocalDate desde = LocalDate.of(2025, 4, 1);
+    mockServer.expect(r -> {
+      assertTrue(r.getURI().getPath().endsWith("/2/query"));
+      String consulta = r.getURI().getQuery();
+      assertTrue(consulta.contains("LETRA_TIPOLOGIA = 'b.1'"));
+      assertTrue(consulta.contains("ESTADO_EVALUACION IN ('Aprobado','En Calificación')"));
+      assertTrue(consulta.contains("FECHA_PRESENTACION >= TIMESTAMP '2025-04-01 00:00:00'"));
+      assertTrue(consulta.contains("returnGeometry=false"));
+    }).andRespond(withSuccess("""
+        {"features":[null,{"attributes":null},
+         {"attributes":{"NOMBRE_PROYECTO":"Sin ID","ESTADO_EVALUACION":"Aprobado"}},
+         {"attributes":{"ID_EXPEDIENTE":456,"ESTADO_EVALUACION":"Aprobado"}},
+         {"attributes":{"ID_EXPEDIENTE":789,"NOMBRE_PROYECTO":"Sin estado"}},
+         {"attributes":{"ID_EXPEDIENTE":999,"NOMBRE_PROYECTO":"Rechazado","ESTADO_EVALUACION":"Rechazado"}},
+         {"attributes":{"ID_EXPEDIENTE":2162942393,"NOMBRE_PROYECTO":"Línea","ESTADO_EVALUACION":"Aprobado"}}]}
+        """, MediaType.APPLICATION_JSON));
+    mockServer.expect(r -> assertTrue(r.getURI().getPath().endsWith("/1/query")))
+        .andRespond(withSuccess("""
+            {"features":[{"attributes":{"ID_EXPEDIENTE":222,"NOMBRE_PROYECTO":"Central",
+            "ESTADO_EVALUACION":"En Calificación"}}]}
+            """, MediaType.APPLICATION_JSON));
+
+    assertEquals(List.of(
+            new ProyectoSeiaService.CandidatoDdp("2162942393", "Línea", "DIA", "Aprobado"),
+            new ProyectoSeiaService.CandidatoDdp("222", "Central", "EIA", "En Calificación")),
+        service.candidatosDdp("b.1", desde, 5));
+    assertThrows(IllegalArgumentException.class, () -> service.candidatosDdp("b", desde, 5));
+    mockServer.verify();
+  }
 
   @Test
   void consultaDiaYRetornaProyectos() {

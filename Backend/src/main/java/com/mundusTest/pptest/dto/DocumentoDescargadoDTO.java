@@ -2,6 +2,10 @@ package com.mundusTest.pptest.dto;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.regex.Pattern;
 import org.jsoup.Jsoup;
@@ -30,8 +34,17 @@ public record DocumentoDescargadoDTO(String url, String contentType, byte[] byte
 
   public Document html() throws IOException {
     var matcher =
-        Pattern.compile("charset=([A-Za-z0-9_-]+)", Pattern.CASE_INSENSITIVE).matcher(contentType);
-    String charset = matcher.find() ? matcher.group(1) : null;
+        Pattern.compile("charset\\s*=\\s*\"?([a-z0-9._-]+)", Pattern.CASE_INSENSITIVE)
+            .matcher(contentType);
+    String charset = matcher.find() && Charset.isSupported(matcher.group(1))
+        ? matcher.group(1) : null;
+    if (charset == null) {
+      try {
+        StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes));
+      } catch (CharacterCodingException error) {
+        charset = "windows-1252";
+      }
+    }
     return Jsoup.parse(new ByteArrayInputStream(bytes), charset, url);
   }
 }

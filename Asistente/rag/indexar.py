@@ -12,7 +12,7 @@ load_dotenv(dotenv_path="../.env")
 DB_HOST = os.getenv("DB_HOST", "localhost")
 DB_NAME = os.getenv("DB_NAME", "mundus")
 DB_USER = os.getenv("DB_USER", "postgres")
-DB_PASS = os.getenv("DB_PASS", "postgres")
+DB_PASS = os.getenv("DB_PASSWORD") or os.getenv("DB_PASS", "postgres")
 DB_PORT = os.getenv("DB_PORT", "5432")
 
 MODELO_NOMBRE = "intfloat/multilingual-e5-base"
@@ -42,14 +42,23 @@ def parsear_registro(datos: dict) -> dict | None:
     except (ValueError, TypeError):
         pagina = None
 
+    seccion = datos.get("seccion_ddp") or metadatos.get("seccion_ddp")
+    variantes = metadatos.get("secciones_ddp")
+    secciones = dict.fromkeys(
+        codigo for codigo in [seccion, *(variantes if isinstance(variantes, list) else [])]
+        if isinstance(codigo, str) and codigo
+    )
     return {
         "id": str(frag_id),
         "fuente_tipo": str(fuente.get("tipo") or "DESCONOCIDO"),
         "documento_id": doc_id,
-        "expediente_id": datos.get("expediente_id") or fuente.get("expediente_id"),
-        "titulo": fuente.get("nombre"),
-        "tipologia": datos.get("tipologia") or fuente.get("tipologia"),
-        "seccion_ddp": datos.get("seccion_ddp") or metadatos.get("seccion_ddp"),
+        "expediente_id": datos.get("expediente_id") or fuente.get("expediente_id") or metadatos.get("expediente_id"),
+        "titulo": fuente.get("nombre") or fuente.get("titulo"),
+        "tipologia": datos.get("tipologia") or fuente.get("tipologia") or metadatos.get("tipologia"),
+        "seccion_ddp": seccion,
+        "secciones_ddp": list(secciones),
+        "seccion_ddp_origen": metadatos.get("seccion_ddp_origen"),
+        "fuente_url": fuente.get("url_final") or fuente.get("url"),
         "pagina": pagina,
         "texto": texto,
         "sha256_texto": sha256_texto,
@@ -74,6 +83,9 @@ def insertar_lote(cursor, modelo: SentenceTransformer, lote: list[dict]) -> int:
             item["titulo"],
             item["tipologia"],
             item["seccion_ddp"],
+            item["secciones_ddp"],
+            item["seccion_ddp_origen"],
+            item["fuente_url"],
             item["pagina"],
             item["texto"],
             item["sha256_texto"],
@@ -87,11 +99,26 @@ def insertar_lote(cursor, modelo: SentenceTransformer, lote: list[dict]) -> int:
         """
         INSERT INTO rag_fragmento (
             id, fuente_tipo, documento_id, expediente_id, titulo,
-            tipologia, seccion_ddp, pagina, texto, sha256_texto,
+            tipologia, seccion_ddp, secciones_ddp, seccion_ddp_origen, fuente_url,
+            pagina, texto, sha256_texto,
             modelo_embedding, embedding
         )
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-        ON CONFLICT (id) DO NOTHING
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        ON CONFLICT (id) DO UPDATE SET
+            fuente_tipo = EXCLUDED.fuente_tipo,
+            documento_id = EXCLUDED.documento_id,
+            expediente_id = EXCLUDED.expediente_id,
+            titulo = EXCLUDED.titulo,
+            tipologia = EXCLUDED.tipologia,
+            seccion_ddp = EXCLUDED.seccion_ddp,
+            secciones_ddp = EXCLUDED.secciones_ddp,
+            seccion_ddp_origen = EXCLUDED.seccion_ddp_origen,
+            fuente_url = EXCLUDED.fuente_url,
+            pagina = EXCLUDED.pagina,
+            texto = EXCLUDED.texto,
+            sha256_texto = EXCLUDED.sha256_texto,
+            modelo_embedding = EXCLUDED.modelo_embedding,
+            embedding = EXCLUDED.embedding
         """,
         filas,
     )

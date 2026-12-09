@@ -50,6 +50,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Instalar Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+
       # 1. Backend: compilar con el wrapper, pruebas y cobertura JaCoCo en XML.
       - name: Instalar Java 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -63,6 +68,7 @@ jobs:
           DB_URL: jdbc:postgresql://localhost:5432/mundus
           DB_USER: postgres
           DB_PASSWORD: ""
+          PREPARADOR_PYTHON: python
         run: ./mvnw -B verify
       - name: Backend · comprobar el reporte de cobertura
         run: test -s Backend/target/site/jacoco/jacoco.xml
@@ -96,10 +102,6 @@ jobs:
         run: npm run build
 
       # 4. Contratos: validar_ejemplos.py falla si no tiene contra qué comparar C3 (DAS 5.2).
-      - name: Instalar Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version-file: .python-version
       - name: Contratos · validar_ejemplos.py
         run: python docs/contratos/validar_ejemplos.py
 
@@ -108,6 +110,8 @@ jobs:
         run: python -m pip install --only-binary ':all:' --require-hashes -r scripts/requirements.txt
       - name: Agentops · pruebas de scripts/ (con cobertura para SonarCloud)
         run: python -m pytest scripts/tests -q --cov=scripts --cov-report=xml:scripts/coverage.xml
+      - name: Preparador · pruebas de secciones DdP con cobertura
+        run: python -m pytest Preparador/tests/test_secciones_ddp.py -q --cov=Preparador --cov-report=xml:Preparador/coverage.xml
       - name: Agentops · comprobar el reporte de cobertura de scripts/
         run: test -s scripts/coverage.xml
       - name: Agentops · validar plantillas de prompt
@@ -230,6 +234,7 @@ jobs:
             Backend/target/test-classes/
             Frontend/coverage/
             scripts/coverage.xml
+            Preparador/coverage.xml
             eval/resultados/
             finops/
 
@@ -291,7 +296,7 @@ jobs:
       - name: Sonar · comprobar los reportes de cobertura y las clases
         run: |
           faltan=0
-          for archivo in Backend/target/site/jacoco/jacoco.xml Frontend/coverage/lcov.info scripts/coverage.xml; do
+          for archivo in Backend/target/site/jacoco/jacoco.xml Frontend/coverage/lcov.info scripts/coverage.xml Preparador/coverage.xml; do
             if [ ! -s "$archivo" ]; then
               echo "::error::Falta $archivo en el artefacto reportes-calidad. Revisa el paso de cobertura correspondiente del job calidad."
               faltan=1
