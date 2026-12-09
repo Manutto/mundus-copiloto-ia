@@ -175,6 +175,7 @@ jobs:
 
       # 7. Recuperación del RAG con el mini-corpus y el set dorado (recall@5 >= 0,80 y MRR@5 >= 0,60).
       #    Venv aparte con el lock temporal del RAG (torch para CPU) hasta que I3 e I4 entreguen el suyo.
+      #    Corre todo Asistente/tests con cobertura de Asistente/ para SonarCloud (D31).
       - name: RAG · cache del modelo de embeddings
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -196,7 +197,9 @@ jobs:
           DB_PASSWORD="$(openssl rand -hex 16)"
           echo "::add-mask::$DB_PASSWORD"
           export DB_PASSWORD
-          "$RUNNER_TEMP/rag/bin/python" -m pytest Asistente/tests -q
+          "$RUNNER_TEMP/rag/bin/python" -m pytest Asistente/tests -q --cov=Asistente --cov-report=xml:Asistente/coverage.xml
+      - name: RAG · comprobar el reporte de cobertura de Asistente/
+        run: test -s Asistente/coverage.xml
 
       # 9. E2E con Docker: el mismo comando que se usa en local, con una clave aleatoria por ejecución.
       - name: E2E · clave temporal de la base
@@ -215,7 +218,7 @@ jobs:
           -f compose.yaml -f compose.test.yaml down -v
 
       # 11. Reportes como artefacto por 7 días, aunque algo falle. El job sonar usa la cobertura
-      # (JaCoCo, lcov y scripts/coverage.xml) y las clases compiladas del backend.
+      # (JaCoCo, lcov, scripts/coverage.xml y Asistente/coverage.xml) y las clases compiladas del backend.
       - name: Guardar reportes
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -232,6 +235,7 @@ jobs:
             scripts/coverage.xml
             eval/resultados/
             finops/
+            Asistente/coverage.xml
 
   sonar:
     name: sonar
@@ -291,7 +295,7 @@ jobs:
       - name: Sonar · comprobar los reportes de cobertura y las clases
         run: |
           faltan=0
-          for archivo in Backend/target/site/jacoco/jacoco.xml Frontend/coverage/lcov.info scripts/coverage.xml; do
+          for archivo in Backend/target/site/jacoco/jacoco.xml Frontend/coverage/lcov.info scripts/coverage.xml Asistente/coverage.xml; do
             if [ ! -s "$archivo" ]; then
               echo "::error::Falta $archivo en el artefacto reportes-calidad. Revisa el paso de cobertura correspondiente del job calidad."
               faltan=1
