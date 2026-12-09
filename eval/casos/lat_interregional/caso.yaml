@@ -1,0 +1,112 @@
+# Caso de evaluación nivel 1 (DAS, sección 5.3): la LAT anonimizada pasando por dos regiones.
+# Ground truth definido por I6 (DAS, sección 13). Se deriva del ejemplo C2 anonimizado (D23): no tiene datos del cliente.
+responsable: I6
+id: lat_interregional
+descripcion: Línea de transmisión anonimizada que cruza dos regiones y dos comunas (D19). Prueba que el backend acepte la lista de regiones.
+entrada: eval/casos/lat_interregional/proyecto.json
+esperado:
+  # Las secciones no dependen de las regiones: son las mismas MVP de una DIA, en el orden de C1.
+  secciones:
+    - "1.2.1"
+    - "1.2.2"
+    - "1.3.1"
+    - "1.3.2"
+    - "1.3.3"
+    - "1.3.4"
+    - "1.3.5"
+    - "1.3.6"
+    - "1.3.7"
+    - "1.3.8"
+    - "1.5.1"
+    - "1.5.3"
+    - "1.5.4"
+    - "1.6.1"
+    - "1.6.2"
+    - "1.7.1"
+    - "1.7.2"
+    - "1.7.4"
+    - "1.7.5"
+    - "1.7.8"
+    - "1.7.9"
+    - "1.7.10"
+    - "1.8.1"
+    - "1.8.5"
+    - "1.9.1"
+    - "1.10"
+  pendientes:
+    - codigo: titular
+      responsable: Titular
+      plazo: "2026-12-05"
+    - codigo: monto_inversion
+      responsable: Titular
+      plazo: "2026-12-10"
+    - codigo: vida_util
+      responsable: Titular
+      plazo: "2026-12-10"
+    - codigo: fechas_hitos
+      responsable: Titular
+      plazo: "2026-12-10"
+    - codigo: superficie_total
+      responsable: Titular
+      plazo: "2026-12-12"
+    - codigo: kmz_caminos_acceso
+      responsable: Titular
+      plazo: "2026-12-12"
+    - codigo: representante_legal
+      responsable: Titular
+      plazo: "2026-12-15"
+    - codigo: antecedentes_legales
+      responsable: Titular
+      plazo: "2026-12-15"
+    - codigo: cronograma_general
+      responsable: Titular
+      plazo: "2026-12-15"
+    - codigo: camino_acceso
+      responsable: Titular
+      plazo: "2026-12-15"
+    - codigo: acciones_construccion
+      responsable: Titular
+      plazo: "2026-12-15"
+    - codigo: insumos_construccion
+      responsable: Titular
+      plazo: "2026-12-15"
+    - codigo: residuos_construccion
+      responsable: Titular
+      plazo: "2026-12-15"
+    - codigo: obras_operacion
+      responsable: Titular
+      plazo: "2026-12-15"
+    - codigo: mano_obra_operacion
+      responsable: Titular
+      plazo: "2026-12-15"
+    - codigo: mantencion_operacion
+      responsable: Titular
+      plazo: "2026-12-15"
+    - codigo: residuos_operacion
+      responsable: Titular
+      plazo: "2026-12-15"
+    - codigo: obras_cierre
+      responsable: Titular
+      plazo: "2026-12-15"
+    - codigo: mano_obra_cierre
+      responsable: Titular
+      plazo: "2026-12-15"
+    - codigo: cronograma_cierre
+      responsable: Titular
+      plazo: "2026-12-15"
+    - codigo: plan_contingencias
+      responsable: Titular
+      plazo: "2026-12-15"
+    - codigo: pas138_curvas_nivel
+      responsable: Titular
+      plazo: "2026-12-15"
+    - codigo: pas138_memoria_calculo
+      responsable: Titular
+      plazo: "2026-12-15"
+  # Todavía no lo revisa evaluar_nivel1.py: queda como ground truth para cuando se revise el Word (DAS 5.3).
+  regiones:
+    - "Ñuble"
+    - "Biobío"
+  comunas:
+    - "Comuna de ejemplo A"
+    - "Comuna de ejemplo B"
