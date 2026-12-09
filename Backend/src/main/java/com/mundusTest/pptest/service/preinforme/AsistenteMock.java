@@ -30,4 +30,8 @@ public class AsistenteMock implements AsistentePort {
         return new SeccionGeneradaDTO(codigo, titulo, estado, texto, faltantes,
                 List.of(), new MetadatosDTO("mock", false, 1200, 400, 150, 0));
     }
+    @Override
+    public String versionAgente() {
+        return "mock-0.1.0";
+    }
 }
