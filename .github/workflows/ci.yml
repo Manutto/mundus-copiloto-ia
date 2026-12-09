@@ -150,11 +150,15 @@ jobs:
           # Corre el script de main. GITHUB_STEP_SUMMARY=/dev/null evita que escriba su propio resumen
           # (antes aparecía una segunda sección "sin estimación" en el resumen del job).
           estado=0
-          (cd base && GITHUB_STEP_SUMMARY=/dev/null python scripts/estimar_costo.py --salida "$RUNNER_TEMP/finops-base.json") || estado=$?
-          if [ ! -s "$RUNNER_TEMP/finops-base.json" ]; then
-            echo "::error::No se pudo estimar el costo de main (salida $estado), así que el PR no se puede comparar. Causa probable: el script de main falla con los datos de main (eval/precios.yaml, eval/presupuestos.yaml, eval/casos/ o Asistente/plantillas/) o le falta una dependencia de scripts/requirements.txt. Revisa la salida de este paso; para reproducirlo, corre en main: python scripts/estimar_costo.py --salida finops/base.json"
+          # Sin argumentos de ruta: el script de main escribe en base/finops/estimacion.json y de ahí
+          # se copia a finops/base.json, que es donde el script del PR la lee con --comparar (S8707).
+          (cd base && GITHUB_STEP_SUMMARY=/dev/null python scripts/estimar_costo.py) || estado=$?
+          if [ ! -s base/finops/estimacion.json ]; then
+            echo "::error::No se pudo estimar el costo de main (salida $estado), así que el PR no se puede comparar. Causa probable: el script de main falla con los datos de main (eval/precios.yaml, eval/presupuestos.yaml, eval/casos/ o Asistente/plantillas/) o le falta una dependencia de scripts/requirements.txt. Revisa la salida de este paso; para reproducirlo, corre en main: python scripts/estimar_costo.py"
             exit 1
           fi
+          mkdir -p finops
+          cp base/finops/estimacion.json finops/base.json
           if [ "$estado" -ne 0 ]; then
             echo "::warning::La estimación de main terminó con errores (salida $estado; por ejemplo, main ya supera el presupuesto). Se compara igual contra su costo."
           fi
@@ -164,9 +168,9 @@ jobs:
         run: |
           # Solo un PR se compara con main; en un push a main no hay base.
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            python scripts/estimar_costo.py --salida finops/estimacion.json --base "$RUNNER_TEMP/finops-base.json"
+            python scripts/estimar_costo.py --comparar
           else
-            python scripts/estimar_costo.py --salida finops/estimacion.json
+            python scripts/estimar_costo.py
           fi
 
       # 7. Recuperación del RAG con el mini-corpus y el set dorado (recall@5 >= 0,80 y MRR@5 >= 0,60).
@@ -528,7 +532,7 @@ jobs:
         run: python scripts/evaluar_nivel1.py --api http://localhost:8080
       - name: Manifiesto del agente
         if: always()
-        run: python scripts/generar_manifiesto.py --salida agente.json
+        run: python scripts/generar_manifiesto.py
       - name: Guardar resultados
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -566,7 +570,7 @@ jobs:
       - name: Manifiesto del agente
         run: |
           mkdir -p "$RUNNER_TEMP/reportes"
-          python scripts/generar_manifiesto.py --salida agente.json
+          python scripts/generar_manifiesto.py
           cp agente.json "$RUNNER_TEMP/reportes/agente.json"
           version="$(python -c 'import json; print(json.load(open("agente.json", encoding="utf-8"))["version"])')"
           echo "AGENTE_VERSION=$version" >> "$GITHUB_ENV"
