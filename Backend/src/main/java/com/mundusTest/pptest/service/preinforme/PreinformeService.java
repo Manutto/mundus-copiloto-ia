@@ -77,8 +77,10 @@ public class PreinformeService {
     }
 
     public PreinformeDTO obtener(long id) {
-        return repo.buscar(id)
+        PreinformeDTO p = repo.buscar(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pre-informe no encontrado."));
+        return new PreinformeDTO(p.id(), p.proyectoId(), p.proyectoVersion(), p.version(), p.estado(),
+                p.seccionesTotal(), p.seccionesListas(), p.secciones(), asistente.versionAgente());
     }
 
     public byte[] generarDocx(long id) {
