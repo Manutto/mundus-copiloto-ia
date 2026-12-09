@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -18,11 +19,19 @@ public class DdpFuenteSea {
       "^(?:[0-9]+ )?(?:cap(?:itulo)?[. ]*0?\\d+[ .:-]+)?"
           + "(?:descripcion (?:del? )?(?:proyecto|actividad)\\b|ddp\\b).*");
   private static final Pattern FECHA = Pattern.compile(
-      "fecha de ingreso al sistema electronico\\s*:?\\s*(\\d{1,2}) de (\\w+) de (\\d{4})");
+      "fecha de ingreso al sistema electronico ?(?:: ?)?(\\d{1,2}) de (\\w+) de (\\d{4})");
   private static final List<String> MESES = List.of("enero", "febrero", "marzo", "abril", "mayo",
       "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre");
 
-  public record Capitulo(String titulo, String url, LocalDate fecha, byte[] pdf) {}
+  public record Capitulo(String titulo, String url, LocalDate fecha, ByteArrayResource contenido) {
+    public Capitulo(String titulo, String url, LocalDate fecha, byte[] pdf) {
+      this(titulo, url, fecha, new ByteArrayResource(pdf));
+    }
+
+    public byte[] pdf() {
+      return contenido.getByteArray();
+    }
+  }
 
   private final DatosHttp descarga;
   private final ExpedienteParser parser;

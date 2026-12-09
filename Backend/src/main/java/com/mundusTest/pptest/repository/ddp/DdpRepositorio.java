@@ -3,6 +3,7 @@ package com.mundusTest.pptest.repository.ddp;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,8 +11,19 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class DdpRepositorio {
   public record Documento(String expediente, String nombre, String tipologia, String ingreso,
-      LocalDate fecha, String estado, String url, String sha, byte[] pdf,
-      int indice, int detectadas, String fuente) {}
+      LocalDate fecha, String estado, String url, String sha, ByteArrayResource contenido,
+      int indice, int detectadas, String fuente) {
+    public Documento(String expediente, String nombre, String tipologia, String ingreso,
+        LocalDate fecha, String estado, String url, String sha, byte[] pdf,
+        int indice, int detectadas, String fuente) {
+      this(expediente, nombre, tipologia, ingreso, fecha, estado, url, sha,
+          new ByteArrayResource(pdf), indice, detectadas, fuente);
+    }
+
+    public byte[] pdf() {
+      return contenido.getByteArray();
+    }
+  }
 
   public record Fragmento(String id, String seccion, int pagina, String texto, String json,
       boolean excluido) {}

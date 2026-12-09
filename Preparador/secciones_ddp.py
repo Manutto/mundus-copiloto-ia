@@ -57,9 +57,11 @@ OTROS_INDICES = (
     "indicetabla", "indicedetabla", "indicefigura", "indicedefigura", "indicedecuadro",
     "indicedeanexo", "indicedeapendice", "indicedecartografia", "indicesdetabla",
 )
-FIN_ENTRADA = re.compile(r"(?:\s*\.)+\s*(\d+)\s*$|\s+\d+-\s*(\d+)\s*$")
-FIN_CONTINUACION = re.compile(r"(?<=\))\s+(\d+)\s*$")
-FIN_SIN_GUIA = re.compile(r"\s+(\d+)\s*$")
+FIN_ENTRADA = re.compile(
+    r"(?<![.\s])(?:\s*+\.)++\s*+(\d++)\s*+$|(?<!\s)\s++\d++-\s*+(\d++)\s*+$"
+)
+FIN_CONTINUACION = re.compile(r"(?<=\))\s++(\d++)\s*+$")
+FIN_SIN_GUIA = re.compile(r"(?<!\s)\s++(\d++)\s*+$")
 NUMERO_FINAL = re.compile(r"(?:^|\s)(?:\d+-)?(\d+)(?:\s+de\s+\d+)?$")
 
 
