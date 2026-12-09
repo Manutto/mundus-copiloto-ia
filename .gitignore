@@ -6,6 +6,8 @@
 **/target/
 **/*.tsbuildinfo
 **/coverage/
+.coverage
+coverage.xml
 **/.idea/
 .validation/
 **/__pycache__/

@@ -86,25 +86,54 @@ def test_avisa_si_el_precio_tiene_mas_de_30_dias():
     assert "hace 31 días" in ec.avisos_de_precios(PRECIOS, date(2027, 1, 1))[0]
 
 
-def test_main_con_el_contenido_del_repo(tmp_path):
-    salida = tmp_path / "estimacion.json"
-    assert ec.main(["--salida", str(salida), "--hoy", "2026-12-04"]) == 0
+@pytest.fixture
+def rutas(tmp_path, monkeypatch):
+    """Las rutas fijas del script apuntan a tmp_path (no se escribe en finops/ del repo)."""
+    monkeypatch.setattr(ec, "SALIDA", tmp_path / "estimacion.json")
+    monkeypatch.setattr(ec, "BASE", tmp_path / "base.json")
+    return ec.SALIDA, ec.BASE
+
+
+def test_main_con_el_contenido_del_repo(rutas):
+    salida, _ = rutas
+    assert ec.main(["--hoy", "2026-12-04"]) == 0
     datos = json.loads(salida.read_text(encoding="utf-8"))
     assert datos["ejemplo"] is True
     assert datos["por_caso"][0]["secciones"] == 26
 
 
-def test_main_falla_si_sube_respecto_de_main(tmp_path):
-    base = tmp_path / "base.json"
+def test_main_falla_si_sube_respecto_de_main(rutas):
+    _, base = rutas
     base.write_text(json.dumps({"costo_por_proyecto": 0.0001}), encoding="utf-8")
-    assert ec.main(["--salida", str(tmp_path / "e.json"), "--base", str(base), "--hoy", "2026-12-04"]) == 1
-    assert ec.main(["--salida", str(tmp_path / "e.json"), "--base", str(base), "--hoy", "2026-12-04",
-                    "--etiquetas", "otra,costo-aprobado"]) == 0
+    assert ec.main(["--comparar", "--hoy", "2026-12-04"]) == 1
+    assert ec.main(["--comparar", "--hoy", "2026-12-04", "--etiquetas", "otra,costo-aprobado"]) == 0
 
 
-def test_main_rechaza_una_salida_fuera_del_repo(tmp_path, monkeypatch):
-    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path / "runner"))
+@pytest.mark.parametrize("opcion", ["--salida", "--base"])
+def test_main_no_acepta_rutas_por_argumento(rutas, opcion):
     with pytest.raises(SystemExit) as salida:
-        ec.main(["--salida", str(tmp_path / "fuera.json")])
+        ec.main([opcion, "../fuera.json"])
     assert salida.value.code == 2
-    assert not (tmp_path / "fuera.json").exists()
+
+
+def test_main_falla_si_la_base_no_existe(rutas, capsys):
+    salida, _ = rutas
+    codigo = ec.main(["--comparar", "--hoy", "2026-12-04"])
+    assert codigo == 1
+    assert "::error::No existe la estimación de main" in capsys.readouterr().out
+    assert not salida.exists()
+
+
+def test_main_compara_con_una_base_valida(rutas):
+    salida, base = rutas
+    assert ec.main(["--hoy", "2026-12-04"]) == 0
+    base.write_text(salida.read_text(encoding="utf-8"), encoding="utf-8")
+    assert ec.main(["--comparar", "--hoy", "2026-12-04"]) == 0
+    assert json.loads(salida.read_text(encoding="utf-8"))["alza_vs_main"] == 0.0
+
+
+def test_main_escribe_una_sola_seccion_en_el_resumen_del_job(tmp_path, rutas, monkeypatch):
+    resumen = tmp_path / "resumen.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(resumen))
+    assert ec.main(["--hoy", "2026-12-04"]) == 0
+    assert resumen.read_text(encoding="utf-8").count("### Estimación de costo del LLM (FinOps)") == 1

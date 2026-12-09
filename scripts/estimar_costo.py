@@ -8,10 +8,14 @@
    costo mensual proyectado (proyectos_por_mes de eval/presupuestos.yaml).
 
 Falla si el costo por proyecto supera el presupuesto, o si sube más que alza_maxima_vs_main
-respecto de la estimación de main (--base) sin la etiqueta costo-aprobado. Avisa, sin fallar, si
-la fecha de consulta de un precio tiene más de 30 días.
+respecto de la estimación de main (--comparar) sin la etiqueta costo-aprobado. También falla si
+se pasa --comparar y no existe finops/base.json: en un PR, eso significa que no se pudo estimar
+main. Avisa, sin fallar, si la fecha de consulta de un precio tiene más de 30 días.
 
-Uso: python scripts/estimar_costo.py --salida finops/estimacion.json [--base ruta] [--etiquetas a,b]
+Escribe siempre en finops/estimacion.json y lee la estimación de main de finops/base.json: las
+rutas no se reciben por la línea de comandos (SonarCloud pythonsecurity:S8707).
+
+Uso: python scripts/estimar_costo.py [--comparar] [--etiquetas a,b]
 """
 
 from __future__ import annotations
@@ -78,7 +82,7 @@ def revisar(estimacion: dict, presupuestos: dict, base: dict | None, etiquetas: 
             f"supera el presupuesto ({presupuestos['por_proyecto']} {estimacion['moneda']})"
         )
     if base is None:
-        avisos.append("sin estimación de main para comparar (primera vez o main sin el script)")
+        avisos.append("sin estimación de main para comparar (push a main o ejecución local sin --comparar)")
         return errores, avisos
     anterior = base["costo_por_proyecto"]
     alza = (estimacion["costo_por_proyecto"] - anterior) / anterior if anterior else 0.0
@@ -118,12 +122,15 @@ def resumen(estimacion: dict, base: dict | None, errores: list[str], avisos: lis
     return "\n".join(lineas) + "\n"
 
 
+SALIDA = ac.RAIZ / "finops" / "estimacion.json"
+BASE = ac.RAIZ / "finops" / "base.json"  # estimación de main; el workflow la copia aquí
+
+
 def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--salida", type=ac.ruta_en_repo, default=ac.RAIZ / "finops" / "estimacion.json")
-    parser.add_argument("--base", type=ac.ruta_en_repo, default=None, help="estimacion.json calculada sobre main")
+    parser.add_argument("--comparar", action="store_true", help=f"compara con la estimación de main ({BASE.name})")
     parser.add_argument("--etiquetas", default=os.getenv("ETIQUETAS_PR", ""), help="etiquetas del PR, separadas por coma")
     parser.add_argument("--hoy", type=date.fromisoformat, default=date.today())
     args = parser.parse_args(argv)
@@ -134,13 +141,20 @@ def main(argv: list[str] | None = None) -> int:
         precios, presupuestos, ac.plantilla_de("redaccion_seccion"), ac.casos(),
         ac.fragmentos_peor_caso(presupuestos["rag_k"]),
     )
-    base = ac.leer_json(args.base) if args.base and args.base.exists() else None
+    if args.comparar and not BASE.exists():
+        print(
+            f"::error::No existe la estimación de main ({BASE}), así que el costo del PR no se puede "
+            "comparar. Causa probable: falló el paso 'FinOps · estimación de main' o no copió su resultado "
+            "a finops/base.json. Revisa ese paso del job calidad."
+        )
+        return 1
+    base = ac.leer_json(BASE) if args.comparar else None
     etiquetas = {e.strip() for e in args.etiquetas.split(",") if e.strip()}
     errores, avisos = revisar(estimacion, presupuestos, base, etiquetas)
     avisos += avisos_de_precios(precios, args.hoy)
 
-    args.salida.parent.mkdir(parents=True, exist_ok=True)
-    args.salida.write_text(json.dumps(estimacion, ensure_ascii=False, indent=2), encoding="utf-8")
+    SALIDA.parent.mkdir(parents=True, exist_ok=True)
+    SALIDA.write_text(json.dumps(estimacion, ensure_ascii=False, indent=2), encoding="utf-8")
     texto = resumen(estimacion, base, errores, avisos)
     print(texto)
     if os.getenv("GITHUB_STEP_SUMMARY"):
