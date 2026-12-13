@@ -5,3 +5,4 @@ psycopg[binary]
 sentence-transformers
 python-dotenv
 pgvector
+langchain-core
