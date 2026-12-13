@@ -16,6 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class CatalogoSdi {
   public record Campo(
       String codigo,
+      String etiqueta,
       String bloque,
       String tipo,
       String unidad,
@@ -38,15 +39,16 @@ public class CatalogoSdi {
     for (Map<String, Object> c : lista(catalogo, "campos")) {
       Campo campo =
           new Campo(
-              (String) c.get("codigo"),
-              (String) c.get("bloque"),
-              (String) c.get("tipo"),
-              (String) c.get("unidad"),
-              (String) c.get("seccionDdp"),
-              (String) c.get("pas"),
-              Boolean.TRUE.equals(c.get("obligatorio")),
-              entero(c.get("largoMin")),
-              entero(c.get("largoMax")));
+                  (String) c.get("codigo"),
+                  (String) c.get("etiqueta"),
+                  (String) c.get("bloque"),
+                  (String) c.get("tipo"),
+                  (String) c.get("unidad"),
+                  (String) c.get("seccionDdp"),
+                  (String) c.get("pas"),
+                  Boolean.TRUE.equals(c.get("obligatorio")),
+                  entero(c.get("largoMin")),
+                  entero(c.get("largoMax")));
       porCodigo.put(campo.codigo(), campo);
       if (campo.pas() != null) codigosPas.add(campo.pas());
     }

@@ -366,6 +366,7 @@ CREATE TABLE IF NOT EXISTS mundus_preinforme (
     id BIGSERIAL PRIMARY KEY,
     proyecto_id BIGINT NOT NULL REFERENCES mundus_proyecto(id),
     proyecto_version INT NOT NULL,
+    version_agente TEXT,
     version INT NOT NULL,
     estado TEXT NOT NULL,
     secciones_total INT NOT NULL DEFAULT 0,
@@ -373,6 +374,8 @@ CREATE TABLE IF NOT EXISTS mundus_preinforme (
     creado_en TIMESTAMPTZ DEFAULT now(),
     UNIQUE (proyecto_id, version)
 );
+ALTER TABLE mundus_preinforme
+    ADD COLUMN IF NOT EXISTS version_agente TEXT;
 CREATE TABLE IF NOT EXISTS mundus_preinforme_seccion (
     id BIGSERIAL PRIMARY KEY,
     preinforme_id BIGINT NOT NULL REFERENCES mundus_preinforme(id),

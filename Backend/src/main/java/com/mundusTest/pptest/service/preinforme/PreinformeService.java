@@ -71,16 +71,16 @@ public class PreinformeService {
         if (secciones.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "No hay secciones aplicables.");
         }
-        long id = repo.crear(proyectoId, proyecto.version(), secciones.size());
+        String versionAgente = asistente.versionAgente();
+        long id = repo.crear(proyectoId, proyecto.version(), secciones.size(),versionAgente);
         orquestador.submit(() -> generar(id, proyecto, secciones));
         return obtener(id);
     }
 
     public PreinformeDTO obtener(long id) {
-        PreinformeDTO p = repo.buscar(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pre-informe no encontrado."));
-        return new PreinformeDTO(p.id(), p.proyectoId(), p.proyectoVersion(), p.version(), p.estado(),
-                p.seccionesTotal(), p.seccionesListas(), p.secciones(), asistente.versionAgente());
+        return repo.buscar(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Pre-informe no encontrado."));
     }
 
     public byte[] generarDocx(long id) {
@@ -141,7 +141,14 @@ public class PreinformeService {
         long inicio = System.currentTimeMillis();
         SeccionGeneradaDTO resultado;
         try {
-            resultado = asistente.redactar(s.codigo(), titulo, consulta(s, proyecto), datos(s, proyecto));
+            List<CampoSdiDTO> pendientes = proyecto.campos().stream()
+                    .filter(c -> c != null && "PENDIENTE".equals(c.estado()))
+                    .filter(c -> s.camposSdi().contains(c.codigo()))
+                    .toList();
+
+            resultado = asistente.redactar(new AsistentePort.Solicitud(
+                    s.codigo(), titulo, proyecto.tipoIngreso(), proyecto.nombre(),
+                    datos(s, proyecto), pendientes));
         } catch (RuntimeException e) {
             log.warn("Sección {} del pre-informe {} falló: {}", s.codigo(), id, e.toString());
             resultado = fallida(s, titulo, e, System.currentTimeMillis() - inicio);
