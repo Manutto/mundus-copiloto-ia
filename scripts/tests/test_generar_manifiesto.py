@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 import generar_manifiesto as gm
 
 
@@ -32,7 +34,13 @@ def test_la_version_cambia_con_el_modelo_pero_no_con_el_codigo(monkeypatch):
     assert a["version"] != c["version"]
 
 
-def test_main_escribe_agente_json(tmp_path):
+def test_main_escribe_agente_json(tmp_path, monkeypatch):
     salida = tmp_path / "agente.json"
-    assert gm.main(["--salida", str(salida)]) == 0
+    monkeypatch.setattr(gm, "SALIDA", salida)
+    assert gm.main([]) == 0
     assert json.loads(salida.read_text(encoding="utf-8"))["plantillas"]
+
+
+def test_main_no_acepta_la_ruta_de_salida():
+    with pytest.raises(SystemExit):
+        gm.main(["--salida", "../fuera.json"])

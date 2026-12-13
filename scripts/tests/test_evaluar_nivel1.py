@@ -170,7 +170,14 @@ def test_caso_falla_si_el_backend_rechaza_la_entrada(tmp_path, monkeypatch):
 
 
 def test_main_devuelve_1_si_algo_falla(tmp_path, monkeypatch):
+    monkeypatch.setattr(n1, "SALIDA", tmp_path / "n1.json")
     monkeypatch.setattr(n1, "pedir", BackendFalso(tmp_path, creacion_status=400))
-    assert n1.main(["--api", "http://api", "--salida", str(tmp_path / "n1.json")]) == 1
+    assert n1.main(["--api", "http://api"]) == 1
     monkeypatch.setattr(n1, "pedir", BackendFalso(tmp_path))
-    assert n1.main(["--api", "http://api", "--salida", str(tmp_path / "n1.json")]) == 0
+    assert n1.main(["--api", "http://api"]) == 0
+    assert (tmp_path / "n1.json").exists()
+
+
+def test_main_no_acepta_la_ruta_de_salida():
+    with pytest.raises(SystemExit):
+        n1.main(["--salida", "../fuera.json"])

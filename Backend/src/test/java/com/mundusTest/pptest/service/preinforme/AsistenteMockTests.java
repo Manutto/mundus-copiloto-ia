@@ -27,4 +27,8 @@ class AsistenteMockTests {
         assertTrue(s.faltantes().isEmpty());
         assertEquals("mock", s.metadatos().modelo());
     }
+    @Test
+    void exponeLaVersionDelAgente() {
+        assertEquals("mock-0.1.0", asistente.versionAgente());
+    }
 }

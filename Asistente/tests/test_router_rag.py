@@ -87,7 +87,8 @@ def test_embeber_ambos_prefijos(api, monkeypatch):
 def test_main_monta_router_y_conserva_health(api, monkeypatch):
     _, router = api
     import main
-    monkeypatch.setattr(main, "obtener_modelo", Mock())
+    monkeypatch.setenv("PRECARGAR_EMBEDDINGS", "true")
+    monkeypatch.setattr("rag.buscar.obtener_modelo", Mock())
     monkeypatch.setattr(router.recuperar, "buscar_filtrado", Mock(return_value=[]))
     with TestClient(main.app) as cliente:
         assert cliente.get("/health").json() == {"status": "ok"}

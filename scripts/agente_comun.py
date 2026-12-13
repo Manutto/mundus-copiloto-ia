@@ -7,7 +7,6 @@ estimación de costo y la evaluación nivel 1, para que los tres midan lo mismo.
 from __future__ import annotations
 
 import json
-import os
 import math
 import string
 from pathlib import Path
@@ -38,29 +37,6 @@ REGLAS_MUNDUS = {
 
 # Variables que el orquestador entrega a la plantilla de redacción.
 VARIABLES_REDACCION = {"codigo", "titulo", "tipo_ingreso", "proyecto", "datos_sdi", "fragmentos"}
-
-
-def raices_permitidas() -> list[Path]:
-    """Carpetas donde los scripts pueden leer o escribir rutas recibidas por argumento.
-
-    El repo y, en GitHub Actions, RUNNER_TEMP (ahí queda la estimación de main, que se calcula
-    desde otra copia del repo).
-    """
-    raices = [RAIZ.resolve()]
-    if os.getenv("RUNNER_TEMP"):
-        raices.append(Path(os.environ["RUNNER_TEMP"]).resolve())
-    return raices
-
-
-def ruta_en_repo(ruta: str | Path) -> Path:
-    """Devuelve la ruta absoluta si queda dentro del repo o de RUNNER_TEMP; si no, ValueError.
-
-    Se usa como `type=` de argparse para --salida y --base (evita escribir o leer fuera del repo).
-    """
-    resuelta = Path(ruta).resolve()
-    if any(resuelta.is_relative_to(raiz) for raiz in raices_permitidas()):
-        return resuelta
-    raise ValueError(f"la ruta {ruta} queda fuera del repo y de RUNNER_TEMP")
 
 
 def leer_yaml(ruta: Path) -> dict:

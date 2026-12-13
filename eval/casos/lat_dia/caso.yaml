@@ -1,6 +1,6 @@
 # Caso de evaluación nivel 1 (DAS, sección 5.3): LAT anonimizada (DIA).
-# CONTENIDO DE EJEMPLO: I6 lo revisa y define el ground truth real (DAS, sección 13).
-ejemplo: true
+# Ground truth revisado por I6 (DAS, sección 13): las 26 secciones son las MVP de C1 para una DIA, en su orden,
+# y los 23 pendientes son los campos PENDIENTE del ejemplo C2, con su responsable y fecha de entrega.
 responsable: I6
 id: lat_dia
 descripcion: Línea de transmisión anonimizada ingresada como DIA (ejemplo C2 del repo).

@@ -1,0 +1,333 @@
+{
+  "proyectoId": 1,
+  "version": 1,
+  "motivoCambio": "CREACION",
+  "creadoPor": "consultor1",
+  "creadoEn": "2026-11-28T10:00:00-03:00",
+  "nombre": "Línea de Transmisión 2x220 kV S/E Norte - S/E Sur (ejemplo EIA)",
+  "tipoIngreso": "EIA",
+  "tipologia": {
+    "literal": "b",
+    "descripcion": "Líneas de transmisión eléctrica de alto voltaje y sus subestaciones"
+  },
+  "regiones": [
+    "Biobío"
+  ],
+  "comunas": [
+    "Comuna de ejemplo"
+  ],
+  "pasActivos": [
+    "138"
+  ],
+  "campos": [
+    {
+      "codigo": "nombre_proyecto",
+      "seccionDdp": "1.3.1",
+      "estado": "DISPONIBLE",
+      "valor": "Línea de Transmisión 2x220 kV S/E Norte - S/E Sur (ejemplo)",
+      "unidad": null
+    },
+    {
+      "codigo": "descripcion_breve",
+      "seccionDdp": "1.3.2",
+      "estado": "DISPONIBLE",
+      "unidad": null,
+      "valor": "El proyecto consiste en la construcción y operación de una nueva línea de transmisión eléctrica de doble circuito en 2x220 kV y 12 km entre la S/E Norte y la S/E Sur, emplazada íntegramente en una comuna de la región del Biobío. Incluye las torres con sus fundaciones, el tendido de conductores, las huellas de acceso a cada torre y las instalaciones de faena temporales."
+    },
+    {
+      "codigo": "objetivo_proyecto",
+      "seccionDdp": "1.3.3",
+      "estado": "DISPONIBLE",
+      "unidad": null,
+      "valor": "Transportar energía eléctrica entre la S/E Norte y la S/E Sur para reforzar el sistema de transmisión de la zona."
+    },
+    {
+      "codigo": "titular",
+      "seccionDdp": "1.2.1",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "unidad": null,
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-05",
+      "observacion": "Confirmar el titular del proyecto."
+    },
+    {
+      "codigo": "monto_inversion",
+      "seccionDdp": "1.3.5",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "unidad": "USD",
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-10",
+      "observacion": "Se necesita la información actualizada."
+    },
+    {
+      "codigo": "vida_util",
+      "seccionDdp": "1.3.6",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "unidad": "años",
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-10",
+      "observacion": "El SEA solicita definir una vida útil aunque esta pueda ser indefinida (para el desarrollo de la fase de cierre)."
+    },
+    {
+      "codigo": "fechas_hitos",
+      "seccionDdp": "1.4.6",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "unidad": null,
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-10",
+      "observacion": "Se necesita la información actualizada."
+    },
+    {
+      "codigo": "superficie_total",
+      "seccionDdp": "1.5.3",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "unidad": "ha",
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-12",
+      "observacion": "Calcular a partir del KMZ actualizado, incluidas las huellas de acceso y las instalaciones de faena."
+    },
+    {
+      "codigo": "kmz_caminos_acceso",
+      "seccionDdp": "1.5.4",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "unidad": null,
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-12",
+      "observacion": "Las huellas de acceso a las torres no figuran en el KMZ."
+    },
+    {
+      "codigo": "plano_general",
+      "seccionDdp": "1.5.2",
+      "estado": "DISPONIBLE",
+      "valor": "ejemplo_plano_general.kmz",
+      "unidad": null
+    },
+    {
+      "codigo": "obras_permanentes",
+      "seccionDdp": "1.6.2",
+      "estado": "DISPONIBLE",
+      "unidad": null,
+      "valor": "Línea de transmisión de doble circuito en 2x220 kV, compuesta por torres de alta tensión con sus fundaciones, conductores y cable de guardia."
+    },
+    {
+      "codigo": "obras_temporales",
+      "seccionDdp": "1.6.1",
+      "estado": "DISPONIBLE",
+      "unidad": null,
+      "valor": "Instalación de faena con oficinas, comedor, bodega de residuos y servicios higiénicos, más estaciones de tendido y frentes de trabajo a lo largo del trazado."
+    },
+    {
+      "codigo": "mano_obra_construccion",
+      "seccionDdp": "1.7.4",
+      "estado": "DISPONIBLE",
+      "unidad": null,
+      "valor": "Dotación y jornada según lo informado por el titular."
+    },
+    {
+      "codigo": "taller_mantencion_cierre",
+      "seccionDdp": "1.9.1",
+      "estado": "NO_APLICA",
+      "valor": null,
+      "unidad": null,
+      "observacion": "El cierre no contempla taller de mantención de equipos."
+    },
+    {
+      "codigo": "pas138_plano_planta",
+      "seccionDdp": null,
+      "estado": "DISPONIBLE",
+      "valor": "ejemplo_PAS138_planta_elevacion.pdf",
+      "unidad": null
+    },
+    {
+      "codigo": "pas138_memoria_descriptiva",
+      "seccionDdp": null,
+      "estado": "DISPONIBLE",
+      "valor": "ejemplo_PAS138_memoria_descriptiva.pdf",
+      "unidad": null
+    },
+    {
+      "codigo": "pas138_drenes_infiltracion",
+      "seccionDdp": null,
+      "estado": "NO_APLICA",
+      "valor": null,
+      "unidad": null,
+      "observacion": "La disposición final no considera obras de infiltración."
+    },
+    {
+      "codigo": "representante_legal",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-15",
+      "observacion": "Confirmar el representante legal del proyecto.",
+      "seccionDdp": "1.2.2",
+      "unidad": null
+    },
+    {
+      "codigo": "antecedentes_legales",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-15",
+      "observacion": "Se deben presentar los antecedentes legales vigentes del titular y del representante legal.",
+      "seccionDdp": "1.2.1",
+      "unidad": null
+    },
+    {
+      "codigo": "cronograma_general",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-15",
+      "observacion": "Confirmar el antecedente con el titular.",
+      "seccionDdp": "1.3.8",
+      "unidad": null
+    },
+    {
+      "codigo": "camino_acceso",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-15",
+      "observacion": "Enviar CAD/KMZ incluyendo las huellas de acceso a las torres y el camino de acceso a las instalaciones de faena.",
+      "seccionDdp": "1.5.4",
+      "unidad": null
+    },
+    {
+      "codigo": "acciones_construccion",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-15",
+      "observacion": "Confirmar con el titular el antecedente de las fundaciones.",
+      "seccionDdp": "1.7.1",
+      "unidad": null
+    },
+    {
+      "codigo": "insumos_construccion",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-15",
+      "observacion": "Confirmar el antecedente con el titular.",
+      "seccionDdp": "1.7.5",
+      "unidad": null
+    },
+    {
+      "codigo": "residuos_construccion",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-15",
+      "observacion": "Confirmar el antecedente con el titular.",
+      "seccionDdp": "1.7.8",
+      "unidad": null
+    },
+    {
+      "codigo": "obras_operacion",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-15",
+      "observacion": "Confirmar el antecedente con el titular.",
+      "seccionDdp": "1.8.1",
+      "unidad": null
+    },
+    {
+      "codigo": "mano_obra_operacion",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-15",
+      "observacion": "Confirmar el antecedente con el titular.",
+      "seccionDdp": "1.8.4",
+      "unidad": null
+    },
+    {
+      "codigo": "mantencion_operacion",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-15",
+      "observacion": "Confirmar el antecedente con el titular.",
+      "seccionDdp": "1.8.5",
+      "unidad": null
+    },
+    {
+      "codigo": "residuos_operacion",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-15",
+      "observacion": "Confirmar el antecedente con el titular.",
+      "seccionDdp": "1.8.10",
+      "unidad": null
+    },
+    {
+      "codigo": "obras_cierre",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-15",
+      "observacion": "Confirmar el antecedente con el titular.",
+      "seccionDdp": "1.9.1",
+      "unidad": null
+    },
+    {
+      "codigo": "mano_obra_cierre",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-15",
+      "observacion": "Confirmar el antecedente con el titular.",
+      "seccionDdp": "1.9.4",
+      "unidad": null
+    },
+    {
+      "codigo": "cronograma_cierre",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-15",
+      "observacion": "El SEA solicita definir una vida útil aunque esta pueda ser indefinida (para el desarrollo de la fase de cierre).",
+      "seccionDdp": "1.9.3",
+      "unidad": null
+    },
+    {
+      "codigo": "plan_contingencias",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-15",
+      "observacion": null,
+      "seccionDdp": "1.10",
+      "unidad": null
+    },
+    {
+      "codigo": "pas138_curvas_nivel",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-15",
+      "observacion": null,
+      "seccionDdp": null,
+      "unidad": null
+    },
+    {
+      "codigo": "pas138_memoria_calculo",
+      "estado": "PENDIENTE",
+      "valor": null,
+      "responsable": "Titular",
+      "fechaEntrega": "2026-12-15",
+      "observacion": null,
+      "seccionDdp": null,
+      "unidad": null
+    }
+  ]
+}
