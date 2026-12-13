@@ -84,9 +84,12 @@ def test_recupera_ddp_por_codigo_c1_secundario(base_indexada):
         register_vector(db)
         try:
             with db.cursor() as cursor:
-                incompleto = indexar.parsear_registro({**registro, "metadatos": {}})
-                indexar.insertar_lote(cursor, buscar.obtener_modelo(), [incompleto])
-                indexar.insertar_lote(cursor, buscar.obtener_modelo(), [indexar.parsear_registro(registro)])
+                incompleto = indexar.parsear_registro({
+                    **registro, "fuente": {"tipo": "DDP"}, "metadatos": {},
+                })
+                modelo = buscar.obtener_modelo()
+                assert indexar.insertar_lote(cursor, modelo, [incompleto]) == 1
+                assert indexar.insertar_lote(cursor, modelo, [indexar.parsear_registro(registro)]) == 0
             resultados = buscar.buscar_hibrido("manejo de residuos líquidos", fuente_tipo="DDP",
                                                tipologia="c.", seccion_ddp="1.7.9")
             assert [r["id"] for r in resultados] == [registro["id"]]
