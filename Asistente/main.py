@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from llm.cadena import EntradaRechazadaError, redactar_seccion
 from llm.modelos import SeccionGenerada
 from llm.proveedores import obtener_configuracion_llm
+from rag.router import router as rag_router
 
 MANIFIESTO_RUTA = Path(__file__).resolve().parents[1] / "agente.json"
 
@@ -31,6 +32,9 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+
+app.include_router(rag_router)
 
 
 class CampoPendienteInput(BaseModel):
@@ -60,17 +64,6 @@ class SolicitudSeccionLegacy(BaseModel):
     titulo_seccion: str
     datos_proyecto: str
     contexto_rag: List[str]
-
-
-class ConsultaBusqueda(BaseModel):
-    consulta: str = Field(..., min_length=3, description="Texto o pregunta a buscar en el corpus SEIA")
-    top_k: int = Field(5, ge=1, le=20)
-    fuente_tipo: str | None = Field(
-        None,
-        description="Filtro opcional de fuente, por ejemplo GUIA o DDP",
-    )
-    tipologia: str | None = None
-    seccion_ddp: str | None = None
 
 
 @app.get("/health")
@@ -120,24 +113,3 @@ def generar_seccion_legacy(solicitud: SolicitudSeccionLegacy):
         raise HTTPException(status_code=422, detail=str(ex)) from ex
     except Exception as ex:
         raise HTTPException(status_code=500, detail=f"Error en la generación del LLM: {ex}") from ex
-
-
-@app.post("/rag/buscar")
-def endpoint_buscar(body: ConsultaBusqueda):
-    try:
-        from rag.buscar import buscar_hibrido
-
-        resultados = buscar_hibrido(
-            consulta=body.consulta,
-            top_k=body.top_k,
-            fuente_tipo=body.fuente_tipo,
-            tipologia=body.tipologia,
-            seccion_ddp=body.seccion_ddp,
-        )
-        return {
-            "consulta": body.consulta,
-            "total": len(resultados),
-            "resultados": resultados,
-        }
-    except Exception as ex:
-        raise HTTPException(status_code=500, detail=str(ex)) from ex
