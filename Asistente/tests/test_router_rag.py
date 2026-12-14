@@ -54,7 +54,8 @@ def test_buscar_legacy(api, monkeypatch):
     respuesta = cliente.post("/rag/buscar", json={"consulta": "vida util", "top_k": 5, "fuente_tipo": "GUIA"})
     assert respuesta.status_code == 200
     assert respuesta.json() == {"consulta": "vida util", "total": 1, "resultados": [{"id": "g"}]}
-    buscar.assert_called_once_with("vida util", top_k=5, fuente_tipo="GUIA")
+    buscar.assert_called_once_with("vida util", top_k=5, fuente_tipo="GUIA", tipologia=None,
+    seccion_ddp=None)
 
 
 def test_rechaza_parametros_invalidos(api, monkeypatch):
@@ -94,3 +95,34 @@ def test_main_monta_router_y_conserva_health(api, monkeypatch):
         assert cliente.get("/health").json() == {"status": "ok"}
         assert cliente.post("/rag/buscar", json={"consulta": "vida util"}).json() == []
         assert "/rag/embeber" in cliente.get("/openapi.json").json()["paths"]
+
+def test_buscar_legacy_con_filtros_ddp(api, monkeypatch):
+    client, router = api
+    buscar_mock = Mock(return_value=[])
+    monkeypatch.setattr(router.buscar, "buscar_hibrido", buscar_mock)
+
+    respuesta = client.post(
+        "/rag/buscar",
+        json={
+            "consulta": "vida útil del proyecto",
+            "top_k": 8,
+            "fuente_tipo": "DDP",
+            "tipologia": "b.",
+            "seccion_ddp": "1.3.6",
+        },
+    )
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {
+        "consulta": "vida útil del proyecto",
+        "total": 0,
+        "resultados": [],
+    }
+
+    buscar_mock.assert_called_once_with(
+        "vida útil del proyecto",
+        top_k=8,
+        fuente_tipo="DDP",
+        tipologia="b.",
+        seccion_ddp="1.3.6",
+    )

@@ -29,6 +29,8 @@ class ConsultaBusquedaLegacy(BaseModel):
     consulta: str = Field(min_length=3)
     top_k: int = Field(5, ge=1, le=20)
     fuente_tipo: str | None = None
+    tipologia: str | None = None
+    seccion_ddp: str | None = None
 
 
 class FragmentoC3(BaseModel):
@@ -47,7 +49,11 @@ class FragmentoC3(BaseModel):
 def endpoint_buscar(body: ConsultaBusquedaC3 | ConsultaBusquedaLegacy):
     if isinstance(body, ConsultaBusquedaLegacy):
         resultados = buscar.buscar_hibrido(
-            body.consulta, top_k=body.top_k, fuente_tipo=body.fuente_tipo
+            body.consulta,
+            top_k=body.top_k,
+            fuente_tipo=body.fuente_tipo,
+            tipologia=body.tipologia,
+            seccion_ddp=body.seccion_ddp,
         )
         return {"consulta": body.consulta, "total": len(resultados), "resultados": resultados}
     return recuperar.buscar_filtrado(
