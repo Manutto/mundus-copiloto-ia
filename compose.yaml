@@ -37,6 +37,9 @@ services:
       PREPARADOR_SCRIPT: /app/preparador/extractor.py
       PREPARADOR_TIMEOUT_SEGUNDOS: ${PREPARADOR_TIMEOUT_SEGUNDOS:-900}
       PREPARADOR_MAX_PROCESOS: ${PREPARADOR_MAX_PROCESOS:-1}
+      SEA_DDP_SALIDA: /app/output/ddp
+    volumes:
+      - mundus_ddp:/app/output/ddp
     depends_on:
       postgres:
         condition: service_healthy
@@ -68,3 +71,4 @@ services:
 
 volumes:
   mundus_pgdata18:
+  mundus_ddp:

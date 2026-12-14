@@ -1,6 +1,7 @@
 package com.mundusTest.pptest.service;
 
 import com.mundusTest.pptest.config.SeiaApiConfig;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -198,6 +199,33 @@ public class ProyectoSeiaService {
     return result;
   }
 
+  public record CandidatoDdp(String expediente, String nombre, String ingreso, String estado) {}
+
+  public List<CandidatoDdp> candidatosDdp(String tipologia, LocalDate desde, int limite) {
+    if (!tipologia.matches("[a-zñ]\\.(?:[0-9]{1,2})?"))
+      throw new IllegalArgumentException("Tipología SEA inválida.");
+    String where = "LETRA_TIPOLOGIA = '" + tipologia
+        + "' AND ESTADO_EVALUACION IN ('Aprobado','En Calificación')"
+        + " AND FECHA_PRESENTACION >= TIMESTAMP '" + desde + " 00:00:00'";
+    List<CandidatoDdp> resultado = new ArrayList<>();
+    for (int capa : List.of(2, 1)) {
+      var respuesta = consultarCapa(capa, null, limite, 0, where,
+          "FECHA_PRESENTACION DESC,OBJECTID DESC", false);
+      if (!(respuesta.get("features") instanceof List<?> features))
+        throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Catálogo SEA sin proyectos.");
+      for (Object fila : features) {
+        if (fila instanceof Map<?, ?> feature && feature.get("attributes") instanceof Map<?, ?> a
+            && a.get("ID_EXPEDIENTE") instanceof Number id
+            && a.get("NOMBRE_PROYECTO") instanceof String nombre
+            && a.get("ESTADO_EVALUACION") instanceof String estado
+            && ProyectoSeiaFiltros.ESTADOS_BUSQUEDA.contains(estado))
+          resultado.add(new CandidatoDdp(Long.toString(id.longValue()), nombre,
+              capa == 2 ? "DIA" : "EIA", estado));
+      }
+    }
+    return resultado;
+  }
+
   private Map<String, Object> consultarCapa(int capa, String geometria, int limite, int offset) {
     return consultarCapa(capa, geometria, limite, offset, "1=1");
   }
@@ -205,6 +233,13 @@ public class ProyectoSeiaService {
   @SuppressWarnings("unchecked")
   private Map<String, Object> consultarCapa(
       int capa, String geometria, int limite, int offset, String where) {
+    return consultarCapa(capa, geometria, limite, offset, where, "OBJECTID", true);
+  }
+
+  @SuppressWarnings("unchecked")
+  private Map<String, Object> consultarCapa(
+      int capa, String geometria, int limite, int offset, String where,
+      String orden, boolean devolverGeometria) {
     Map<String, Object> respuesta;
     try {
       respuesta =
@@ -220,10 +255,10 @@ public class ProyectoSeiaService {
                           .queryParam("spatialRel", "esriSpatialRelIntersects");
                     return b.queryParam("outSR", 4326)
                         .queryParam("outFields", "*")
-                        .queryParam("returnGeometry", true)
+                        .queryParam("returnGeometry", devolverGeometria)
                         .queryParam("resultRecordCount", limite)
                         .queryParam("resultOffset", offset)
-                        .queryParam("orderByFields", "OBJECTID")
+                        .queryParam("orderByFields", orden)
                         .queryParam("f", "json")
                         .build();
                   })

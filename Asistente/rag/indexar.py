@@ -44,14 +44,23 @@ def parsear_registro(datos: dict) -> dict | None:
     except (ValueError, TypeError):
         pagina = None
 
+    seccion = datos.get("seccion_ddp") or metadatos.get("seccion_ddp")
+    variantes = metadatos.get("secciones_ddp")
+    secciones = dict.fromkeys(
+        codigo for codigo in [seccion, *(variantes if isinstance(variantes, list) else [])]
+        if isinstance(codigo, str) and codigo
+    )
     return {
         "id": str(frag_id),
         "fuente_tipo": str(fuente.get("tipo") or "DESCONOCIDO"),
         "documento_id": doc_id,
-        "expediente_id": datos.get("expediente_id") or fuente.get("expediente_id"),
-        "titulo": fuente.get("nombre"),
-        "tipologia": datos.get("tipologia") or fuente.get("tipologia"),
-        "seccion_ddp": datos.get("seccion_ddp") or metadatos.get("seccion_ddp"),
+        "expediente_id": datos.get("expediente_id") or fuente.get("expediente_id") or metadatos.get("expediente_id"),
+        "titulo": fuente.get("nombre") or fuente.get("titulo"),
+        "tipologia": datos.get("tipologia") or fuente.get("tipologia") or metadatos.get("tipologia"),
+        "seccion_ddp": seccion,
+        "secciones_ddp": list(secciones),
+        "seccion_ddp_origen": metadatos.get("seccion_ddp_origen"),
+        "fuente_url": fuente.get("url_final") or fuente.get("url"),
         "pagina": pagina,
         "texto": texto,
         "sha256_texto": sha256_texto,
@@ -81,11 +90,15 @@ def insertar_lote(cursor, modelo: SentenceTransformer, lote: list[dict]) -> int:
             UPDATE rag_fragmento SET
                 fuente_tipo = %(fuente_tipo)s, documento_id = %(documento_id)s,
                 expediente_id = %(expediente_id)s, titulo = %(titulo)s,
-                tipologia = %(tipologia)s, seccion_ddp = %(seccion_ddp)s, pagina = %(pagina)s
+                tipologia = %(tipologia)s, seccion_ddp = %(seccion_ddp)s,
+                secciones_ddp = %(secciones_ddp)s, seccion_ddp_origen = %(seccion_ddp_origen)s,
+                fuente_url = %(fuente_url)s, pagina = %(pagina)s
             WHERE id = %(id)s AND ROW(fuente_tipo, documento_id, expediente_id, titulo,
-                tipologia, seccion_ddp, pagina) IS DISTINCT FROM
-                ROW(%(fuente_tipo)s::text, %(documento_id)s::bigint, %(expediente_id)s::text,
-                    %(titulo)s::text, %(tipologia)s::text, %(seccion_ddp)s::text, %(pagina)s::int)
+                tipologia, seccion_ddp, secciones_ddp, seccion_ddp_origen, fuente_url, pagina)
+                IS DISTINCT FROM ROW(%(fuente_tipo)s::text, %(documento_id)s::bigint,
+                    %(expediente_id)s::text, %(titulo)s::text, %(tipologia)s::text,
+                    %(seccion_ddp)s::text, %(secciones_ddp)s::text[], %(seccion_ddp_origen)s::text,
+                    %(fuente_url)s::text, %(pagina)s::int)
             """,
             sin_cambio,
         )
@@ -109,6 +122,9 @@ def insertar_lote(cursor, modelo: SentenceTransformer, lote: list[dict]) -> int:
             item["titulo"],
             item["tipologia"],
             item["seccion_ddp"],
+            item["secciones_ddp"],
+            item["seccion_ddp_origen"],
+            item["fuente_url"],
             item["pagina"],
             item["texto"],
             item["sha256_texto"],
@@ -122,10 +138,11 @@ def insertar_lote(cursor, modelo: SentenceTransformer, lote: list[dict]) -> int:
         """
         INSERT INTO rag_fragmento (
             id, fuente_tipo, documento_id, expediente_id, titulo,
-            tipologia, seccion_ddp, pagina, texto, sha256_texto,
+            tipologia, seccion_ddp, secciones_ddp, seccion_ddp_origen, fuente_url,
+            pagina, texto, sha256_texto,
             modelo_embedding, embedding
         )
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         ON CONFLICT (id) DO UPDATE SET
             fuente_tipo = EXCLUDED.fuente_tipo,
             documento_id = EXCLUDED.documento_id,
@@ -133,6 +150,9 @@ def insertar_lote(cursor, modelo: SentenceTransformer, lote: list[dict]) -> int:
             titulo = EXCLUDED.titulo,
             tipologia = EXCLUDED.tipologia,
             seccion_ddp = EXCLUDED.seccion_ddp,
+            secciones_ddp = EXCLUDED.secciones_ddp,
+            seccion_ddp_origen = EXCLUDED.seccion_ddp_origen,
+            fuente_url = EXCLUDED.fuente_url,
             pagina = EXCLUDED.pagina,
             texto = EXCLUDED.texto,
             sha256_texto = EXCLUDED.sha256_texto,

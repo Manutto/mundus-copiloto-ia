@@ -4,7 +4,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
@@ -52,11 +54,22 @@ public class PreparadorLocalService {
     this.mapper = mapper;
   }
 
-  @SuppressWarnings("unchecked")
   public Map<String, Object> extraer(byte[] pdf, int desde, int hasta, boolean ocr)
       throws IOException {
     validarSolicitud(pdf, desde, hasta);
+    return ejecutar(pdf, script, List.of(Integer.toString(desde), Integer.toString(hasta),
+        Boolean.toString(ocr)), null);
+  }
 
+  public Map<String, Object> seccionarDdp(byte[] pdf, Map<String, Object> solicitud)
+      throws IOException {
+    validarSolicitud(pdf, 1, 1);
+    return ejecutar(pdf, script.resolveSibling("secciones_ddp.py"), List.of(), solicitud);
+  }
+
+  @SuppressWarnings("unchecked")
+  private Map<String, Object> ejecutar(byte[] pdf, Path programa, List<String> opciones,
+      Map<String, Object> solicitud) throws IOException {
     boolean adquirido = false;
     Path temporal = null;
     Process proceso = null;
@@ -67,7 +80,7 @@ public class PreparadorLocalService {
       if (!adquirido) {
         throw new IOException("El procesamiento local está ocupado; vuelve a intentar más tarde.");
       }
-      if (!Files.isRegularFile(script)) {
+      if (!Files.isRegularFile(programa)) {
         throw new IOException(
             "No se encontró el script de extracción local. Revisa PREPARADOR_SCRIPT.");
       }
@@ -78,16 +91,16 @@ public class PreparadorLocalService {
       Path errores = temporal.resolve("errores.log");
       Files.write(entrada, pdf);
 
-      // Argumentos separados: ninguna ruta o contenido se interpreta como código de shell.
-      ProcessBuilder comando =
-          new ProcessBuilder(
-              python,
-              script.toString(),
-              entrada.toString(),
-              Integer.toString(desde),
-              Integer.toString(hasta),
-              Boolean.toString(ocr));
-      comando.directory(script.getParent().toFile());
+      var argumentos = new ArrayList<>(List.of(python, programa.toString()));
+      if (solicitud != null) {
+        Path contexto = temporal.resolve("solicitud.json");
+        mapper.writeValue(contexto.toFile(), solicitud);
+        argumentos.add(contexto.toString());
+      }
+      argumentos.add(entrada.toString());
+      argumentos.addAll(opciones);
+      ProcessBuilder comando = new ProcessBuilder(argumentos);
+      comando.directory(programa.getParent().toFile());
       comando.redirectOutput(salida.toFile());
       comando.redirectError(errores.toFile());
       comando.environment().put("PYTHONIOENCODING", "utf-8");
