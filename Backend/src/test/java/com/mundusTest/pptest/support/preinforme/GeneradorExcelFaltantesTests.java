@@ -69,7 +69,10 @@ class GeneradorExcelFaltantesTests {
         Sheet h = hoja(xlsx);
 
         assertEquals("Sección DdP", celda(h, 0, 0));
-        assertEquals("Observación o decisión dependiente", celda(h, 0, 3));
+        assertEquals("Observación", celda(h, 0, 3));
+        assertEquals("Decisión que depende de este dato", celda(h, 0, 6));
+        assertEquals("Origen", celda(h, 0, 7));
+        assertEquals("Formulario", celda(h, 1, 7));
         assertEquals(3, h.getLastRowNum());
         assertEquals("Monto estimado de la inversión", celda(h, 1, 1));
         assertEquals("Pendiente", celda(h, 1, 2));
@@ -91,19 +94,56 @@ class GeneradorExcelFaltantesTests {
                         seccion("1.7.1",
                                 new FaltanteDTO("Partes, obras y acciones", "Repetido", "x", "Titular"),
                                 new FaltanteDTO("Cronograma", "No informado", "Definir cronograma", ""),
-                                new FaltanteDTO("Residuos", "Falta", null, "Consultor")),
+                                new FaltanteDTO("[PENDIENTE: Residuos]", "Falta", "Se resolverá con el dato", "Consultor")),
                         seccion("1.9.9", new FaltanteDTO("Otro", "m", " ", null))));
         Sheet h = hoja(xlsx);
 
         assertEquals(4, h.getLastRowNum());
-        assertEquals("No informado Decisión que depende de este dato: Definir cronograma", celda(h, 2, 3));
+        assertEquals("No informado", celda(h, 2, 3));
+        assertEquals("Sugerencia por revisar", celda(h, 2, 7));
+        assertEquals("Fijar los hitos de inicio y término de la fase y ordenar las actividades que dependen de ellos.", celda(h, 2, 6));
         assertEquals("Titular", celda(h, 2, 4));
         assertEquals("2026-12-15", celda(h, 2, 5));
         assertEquals("Falta", celda(h, 3, 3));
         assertEquals("Consultor", celda(h, 3, 4));
+        assertEquals("Residuos", celda(h, 3, 1));
+        assertEquals("Dimensionar el acopio y definir el retiro y el destino de los residuos.", celda(h, 3, 6));
         assertEquals("m", celda(h, 4, 3));
         assertEquals("", celda(h, 4, 4));
         assertEquals("", celda(h, 4, 5));
+    }
+
+    @Test
+    void superficieTotalConservaLaFilaDelTitularYNoAgrupaSuperficiesPorObra() throws IOException {
+        var generador = new GeneradorExcelFaltantes(Map.of("superficie_total", "Superficie total del proyecto"));
+        byte[] xlsx = generador.generar(
+                proyecto(campo("superficie_total", "1.5.3", "PENDIENTE", "Confirmar área", "Titular",
+                        LocalDate.of(2027, 1, 15))),
+                preinforme(seccion("1.5.3",
+                        new FaltanteDTO("Superficie total", "Falta", "", "Consultor"),
+                        new FaltanteDTO("Superficie total afectada por el proyecto.", "Falta", "", "Consultor"),
+                        new FaltanteDTO("Superficie total de obras temporales", "Falta", "", "Consultor"))));
+        Sheet h = hoja(xlsx);
+
+        assertEquals(2, h.getLastRowNum());
+        assertEquals("Superficie total del proyecto", celda(h, 1, 1));
+        assertEquals("Confirmar área", celda(h, 1, 3));
+        assertEquals("Titular", celda(h, 1, 4));
+        assertEquals("2027-01-15", celda(h, 1, 5));
+        assertEquals("Delimitar el área de intervención y distinguir la ocupación temporal de la permanente.", celda(h, 1, 6));
+        assertEquals("Superficie total de obras temporales", celda(h, 2, 1));
+    }
+
+    @Test
+    void identificaUnaSeccionFallidaComoTareaDeGeneracion() throws IOException {
+        var fallida = new SeccionGeneradaDTO("1.2.2", "Representante legal", "SIN_INFORMACION", "",
+                List.of(new FaltanteDTO("Representante legal", "Falló la generación", "Reintentar", "Equipo")),
+                List.of(), new MetadatosDTO("error", false, 0, 0, 0, 0));
+
+        Sheet h = hoja(new GeneradorExcelFaltantes().generar(proyecto(), preinforme(fallida)));
+
+        assertEquals("Error de generación", celda(h, 1, 7));
+        assertEquals("Reintentar la generación o completar la sección manualmente.", celda(h, 1, 6));
     }
 
     @Test

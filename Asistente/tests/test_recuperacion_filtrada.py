@@ -100,4 +100,11 @@ def test_sql_filtros_c3_y_umbral(recuperar):
             assert {x["fragmentoId"] for x in d} == {"d", "otra-seccion"}
             assert all(x["seccionDdp"] == "1.3.6" for x in d)
             assert recuperar._buscar_grupo(cur, **comunes, fuentes=["DDP"], tipologia="z", seccion="1.3.6") == []
+            cur.execute("UPDATE rag_fragmento SET titulo = 'Central Hidroeléctrica Evaluada' WHERE id = 'd'")
+            cur.execute("UPDATE rag_fragmento SET titulo = 'Central Hidroeléctrica Comparable' WHERE id = 'otra-seccion'")
+            solo_comparables = recuperar._buscar_grupo(
+                cur, **comunes, fuentes=["DDP"], tipologia="b", seccion="1.3.6",
+                excluir_proyecto="centralhidroelectricaevaluada", tecnologia="hidroelectric",
+            )
+            assert [x["fragmentoId"] for x in solo_comparables] == ["otra-seccion"]
         conn.rollback()

@@ -14,6 +14,7 @@ import com.mundusTest.pptest.service.mundus.ProyectoMundusService;
 import com.mundusTest.pptest.support.preinforme.EstructuraDdp;
 import com.mundusTest.pptest.support.preinforme.GeneradorDocx;
 import com.mundusTest.pptest.support.preinforme.GeneradorExcelFaltantes;
+import com.mundusTest.pptest.support.preinforme.RedaccionFormulario;
 import jakarta.annotation.PreDestroy;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -44,6 +45,7 @@ public class PreinformeService {
     private final CostoService costos;
     private final GeneradorDocx docx;
     private final GeneradorExcelFaltantes excel;
+    private final RedaccionFormulario formulario;
     private final ExecutorService orquestador = Executors.newSingleThreadExecutor();
     private final ExecutorService pool = Executors.newFixedThreadPool(HILOS);
 
@@ -54,7 +56,8 @@ public class PreinformeService {
             PreinformeRepositorio repo,
             CostoService costos,
             GeneradorDocx docx,
-            GeneradorExcelFaltantes excel) {
+            GeneradorExcelFaltantes excel,
+            RedaccionFormulario formulario) {
         this.proyectos = proyectos;
         this.estructura = estructura;
         this.asistente = asistente;
@@ -62,6 +65,7 @@ public class PreinformeService {
         this.costos = costos;
         this.docx = docx;
         this.excel = excel;
+        this.formulario = formulario;
     }
 
     /** Crea el pre-informe y devuelve de inmediato; el progreso se consulta con obtener(). */
@@ -73,7 +77,7 @@ public class PreinformeService {
         }
         long id = repo.crear(proyectoId, proyecto.version(), secciones.size());
         orquestador.submit(() -> generar(id, proyecto, secciones));
-        return obtener(id);
+        return obtenerConSdi(id);
     }
 
     public PreinformeDTO obtener(long id) {
@@ -81,6 +85,14 @@ public class PreinformeService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pre-informe no encontrado."));
         return new PreinformeDTO(p.id(), p.proyectoId(), p.proyectoVersion(), p.version(), p.estado(),
                 p.seccionesTotal(), p.seccionesListas(), p.secciones(), asistente.versionAgente());
+    }
+
+    public PreinformeDTO obtenerConSdi(long id) {
+        PreinformeDTO p = obtener(id);
+        if (!COMPLETO.equals(p.estado())) return p;
+        var sdi = excel.filas(proyectos.version(p.proyectoId(), p.proyectoVersion()), p);
+        return new PreinformeDTO(p.id(), p.proyectoId(), p.proyectoVersion(), p.version(), p.estado(),
+                p.seccionesTotal(), p.seccionesListas(), p.secciones(), p.versionAgente(), sdi);
     }
 
     public byte[] generarDocx(long id) {
@@ -141,7 +153,7 @@ public class PreinformeService {
         long inicio = System.currentTimeMillis();
         SeccionGeneradaDTO resultado;
         try {
-            resultado = asistente.redactar(s.codigo(), titulo, consulta(s, proyecto), datos(s, proyecto));
+            resultado = formulario.redactar(proyecto, s, titulo).orElseGet(() -> redactar(proyecto, s, titulo));
         } catch (RuntimeException e) {
             log.warn("Sección {} del pre-informe {} falló: {}", s.codigo(), id, e.toString());
             resultado = fallida(s, titulo, e, System.currentTimeMillis() - inicio);
@@ -149,6 +161,20 @@ public class PreinformeService {
         MetadatosDTO m = resultado.metadatos();
         BigDecimal costo = costos.calcular(m.modelo(), m.tokensEntrada(), m.tokensSalida());
         repo.guardarSeccion(id, orden, resultado, costo);
+    }
+
+    private SeccionGeneradaDTO redactar(ProyectoSdiDTO proyecto, SeccionEstructuraDTO s, String titulo) {
+        var pendientes = proyecto.campos().stream()
+                .filter(c -> "PENDIENTE".equals(c.estado()) && s.camposSdi().contains(c.codigo()))
+                .map(c -> new AsistentePort.Pendiente(c.codigo(), c.codigo().replace('_', ' '), c.responsable()))
+                .toList();
+        String resumen = "%s. Región: %s. Comuna: %s. Tipología: %s.".formatted(
+                proyecto.nombre(), String.join(", ", proyecto.regiones()), String.join(", ", proyecto.comunas()),
+                proyecto.tipologia().descripcion());
+        return asistente.redactar(s.codigo(), titulo, consulta(s, proyecto), datos(s, proyecto),
+                proyecto.tipoIngreso(), resumen, pendientes,
+                new AsistentePort.ComparableDdp(proyecto.nombre(), proyecto.tipologia().literal(),
+                        proyecto.tipologia().descripcion() == null ? "" : proyecto.tipologia().descripcion()));
     }
 
     private static String titulo(SeccionEstructuraDTO s, ProyectoSdiDTO p) {

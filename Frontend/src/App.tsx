@@ -110,11 +110,7 @@ export default function App() {
               <span>PostgreSQL · JSONB</span>
             </div>
           </div>
-          <div className="sidebar-footnote">
-            Sistema de apoyo técnico
-            <br />
-            Sin LLM ni generación de respuestas
-          </div>
+          <div className="sidebar-footnote">Sistema de apoyo técnico</div>
         </div>
       </aside>
       <div className="right-side">

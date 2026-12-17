@@ -16,6 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class CatalogoSdi {
   public record Campo(
       String codigo,
+      String etiqueta,
       String bloque,
       String tipo,
       String unidad,
@@ -39,6 +40,7 @@ public class CatalogoSdi {
       Campo campo =
           new Campo(
               (String) c.get("codigo"),
+              (String) c.get("etiqueta"),
               (String) c.get("bloque"),
               (String) c.get("tipo"),
               (String) c.get("unidad"),

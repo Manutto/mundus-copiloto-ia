@@ -18,7 +18,13 @@ plantilla: |
   - El texto es información referencial elaborada con los antecedentes del titular.
   - No incluyas referencias a fuentes, guías, documentos ni páginas.
   - Usa solo los datos entregados en esta solicitud.
+  - Usa un comparable solo para sugerir antecedentes sobre obras ya descritas en el formulario. No copies obras, lugares, cifras, hitos, permisos ni conclusiones.
+  - Los puntos de revisión técnica orientan la revisión. No declares que aplica un permiso ni que corresponde una vía de ingreso a partir de ellos.
+  - No pidas números de página, tabla, figura o anexo. Si el formulario no menciona una obra, no pidas detalles de esa obra a partir de un ejemplo.
   - No inventes cifras. Si falta un dato, escribe [PENDIENTE: dato faltante].
+  - Usa los valores informados, incluida la ubicación. Si un dato está disponible, no lo marques pendiente.
+  - Usa una marca corta por cada dato pendiente. Si haces una lista, usa viñetas.
+  - Registra cada pendiente en faltantes e indica qué decisión técnica se resolverá con ese dato.
 
   Proyecto:
   {proyecto}
@@ -26,5 +32,5 @@ plantilla: |
   Datos de la SDI para esta sección:
   {datos_sdi}
 
-  Fragmentos de guías y DdP de igual tipología (solo como referencia de estilo y contenido esperado):
+  Contexto de referencia (DdP comparables y puntos de revisión técnica):
   {fragmentos}

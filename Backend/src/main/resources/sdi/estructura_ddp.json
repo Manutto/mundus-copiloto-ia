@@ -306,7 +306,7 @@
       "aplicaA": ["DIA", "EIA"], "camposSdi": [], "consultaBase": null, "fuentes": [], "mvp": false },
     { "codigo": "1.9.1", "padre": "1.9", "codigoEia": "1.9.1", "titulo": "Partes, obras y acciones asociadas",
       "tituloEia": "Partes, obras y acciones de la fase de cierre",
-      "aplicaA": ["DIA", "EIA"], "camposSdi": ["obras_cierre", "transporte_cierre", "taller_mantencion_cierre"],
+      "aplicaA": ["DIA", "EIA"], "camposSdi": ["obras_cierre", "transporte_cierre", "taller_mantencion_cierre", "cronograma_cierre"],
       "consultaBase": "partes, obras y acciones de la fase de cierre: desmantelamiento, retiro de estructuras y residuos, restauración de suelo y cierre de accesos",
       "fuentes": ["GUIA", "DDP"], "mvp": true },
     { "codigo": "1.9.2", "padre": "1.9", "codigoEia": "1.9.2", "titulo": "Fecha de inicio y término de la fase de cierre",

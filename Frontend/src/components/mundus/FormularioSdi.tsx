@@ -10,7 +10,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { ETIQUETA_MOTIVO } from '../../constants/mundus';
-import { ErrorMundus, esInyeccion, mundusApi } from '../../services/mundus';
+import { ErrorMundus, esInyeccion, mundusApi, type Preinforme } from '../../services/mundus';
 import type {
   CatalogoRespuesta,
   ErrorCampo,
@@ -36,6 +36,7 @@ import CampoSdi, { MENSAJE_INYECCION } from './CampoSdi';
 import EncabezadoProyecto from './EncabezadoProyecto';
 import HistorialVersiones from './HistorialVersiones';
 import ModalMotivo from './ModalMotivo';
+import ResultadosPreinforme from './ResultadosPreinforme';
 
 const CLAVE_AUTOR = 'mundus-autor';
 /**
@@ -90,6 +91,29 @@ export default function FormularioSdi({
   const [aviso, setAviso] = useState('');
   const [exito, setExito] = useState('');
   const [sucio, setSucio] = useState(false);
+  const [importando, setImportando] = useState(false);
+  const [generando, setGenerando] = useState(false);
+  const [preinforme, setPreinforme] = useState<Preinforme | null>(null);
+  const procesando = preinforme && !['COMPLETO', 'ERROR'].includes(preinforme.estado);
+
+  useEffect(() => {
+    if (!preinforme || !procesando) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      mundusApi
+        .preinforme(preinforme.id, controller.signal)
+        .then(setPreinforme)
+        .catch((e: Error) => {
+          if (controller.signal.aborted) return;
+          setAviso(e.message);
+          setPreinforme(null);
+        });
+    }, 1600);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [preinforme, procesando]);
 
   const cargarVersiones = useCallback(async (id: number, signal?: AbortSignal) => {
     setVersiones(await mundusApi.versiones(id, signal));
@@ -198,7 +222,9 @@ export default function FormularioSdi({
       const id = guardado.proyectoId as number;
       setProyectoId(id);
       setBorrador(borradorDesde(guardado, catalogo));
+      setPreinforme(null);
       setSucio(false);
+      setPreinforme(null);
       setExito(
         `Versión ${guardado.version} guardada (${ETIQUETA_MOTIVO[guardado.motivoCambio ?? 'CREACION']}).`,
       );
@@ -248,6 +274,51 @@ export default function FormularioSdi({
     setExito('Ejemplo LAT (anonimizado) cargado (sin guardar).');
   };
 
+  const importarSdi = async (archivo: File) => {
+    setImportando(true);
+    setAviso('');
+    setErrores([]);
+    try {
+      const campos = await mundusApi.importarSdi(archivo);
+      actualizar((actual) => {
+        const importados = Object.fromEntries(
+          campos.map((c) => [
+            c.codigo,
+            {
+              estado: c.estado,
+              valor: c.valor ?? '',
+              responsable: c.responsable ?? '',
+              fechaEntrega: c.fechaEntrega ?? '',
+              observacion: c.observacion ?? '',
+            },
+          ]),
+        );
+        const nuevo = { ...actual, campos: { ...actual.campos, ...importados } };
+        return importados[CAMPO_NOMBRE]?.estado === 'DISPONIBLE'
+          ? sincronizarNombre(nuevo, 'campo')
+          : nuevo;
+      });
+      setExito(`${campos.length} campos importados. Revisa el formulario antes de guardar.`);
+    } catch (e) {
+      setAviso(e instanceof Error ? e.message : 'No se pudo importar la matriz.');
+    } finally {
+      setImportando(false);
+    }
+  };
+
+  const generar = async () => {
+    if (proyectoId === null) return;
+    setGenerando(true);
+    setAviso('');
+    try {
+      setPreinforme(await mundusApi.generarPreinforme(proyectoId));
+    } catch (e) {
+      setAviso(e instanceof Error ? e.message : 'No se pudo iniciar el preinforme.');
+    } finally {
+      setGenerando(false);
+    }
+  };
+
   const volver = () => {
     if (sucio && !window.confirm('Hay cambios sin guardar. ¿Salir de todas formas?')) return;
     onVolver();
@@ -274,6 +345,21 @@ export default function FormularioSdi({
           </p>
         </div>
         <div className="mundus-acciones">
+          {!soloLectura && (
+            <label>
+              <span className="form-label">Importar matriz SDI</span>
+              <input
+                type="file"
+                accept=".xlsx"
+                disabled={importando || guardando}
+                onChange={(e) => {
+                  const archivo = e.currentTarget.files?.[0];
+                  e.currentTarget.value = '';
+                  if (archivo) void importarSdi(archivo);
+                }}
+              />
+            </label>
+          )}
           {DEMO_HABILITADA && !soloLectura && (
             <button className="button secondary" onClick={() => void cargarEjemplo()}>
               <FlaskConical size={16} /> Cargar ejemplo LAT
@@ -281,7 +367,7 @@ export default function FormularioSdi({
           )}
           <button
             className="button primary"
-            disabled={guardando || soloLectura}
+            disabled={guardando || importando || soloLectura || Boolean(procesando) || generando}
             onClick={() => (proyectoId === null ? void guardar() : setPidiendoMotivo(true))}
           >
             <Save size={16} />
@@ -399,6 +485,13 @@ export default function FormularioSdi({
           })}
         </div>
         <aside className="mundus-lateral">
+          <ResultadosPreinforme
+            resultado={proyectoId !== null && !soloLectura && !sucio ? preinforme : null}
+            puedeGenerar={proyectoId !== null && !soloLectura && !sucio}
+            iniciando={generando}
+            guardando={guardando}
+            onGenerar={() => void generar()}
+          />
           <section className="panel mundus-resumen">
             <div className="panel-title">
               <div>
