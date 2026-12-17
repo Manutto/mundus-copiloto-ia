@@ -12,12 +12,11 @@ import java.util.Map;
 @Component
 @ConditionalOnProperty(name = "asistente.modo", havingValue = "mock", matchIfMissing = true)
 public class AsistenteMock implements AsistentePort {
-
     @Override
-    public SeccionGeneradaDTO redactar(String codigo, String titulo, String consulta,
-                                       Map<String, Object> datosProyecto) {
-        boolean hayDatos = datosProyecto != null && !datosProyecto.isEmpty();
-
+    public SeccionGeneradaDTO redactar(Solicitud solicitud) {
+        String codigo = solicitud.codigo();
+        String titulo = solicitud.titulo();
+        boolean hayDatos = !solicitud.datosSdi().isEmpty();
         String estado = hayDatos ? "PARCIAL" : "SIN_INFORMACION";
         String texto = hayDatos
                 ? "Borrador referencial de la sección " + titulo + "."

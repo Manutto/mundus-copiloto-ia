@@ -20,16 +20,19 @@ public class PreinformeRepositorio {
         this.mapper = mapper;
     }
 
-    public long crear(long proyectoId, int proyectoVersion, int seccionesTotal) {
+    public long crear(long proyectoId, int proyectoVersion, int seccionesTotal,
+                      String versionAgente) {
         return jdbc.queryForObject(
-                "INSERT INTO mundus_preinforme(proyecto_id,proyecto_version,version,estado,secciones_total)"
+                "INSERT INTO mundus_preinforme"
+                        + "(proyecto_id,proyecto_version,version,estado,secciones_total,version_agente)"
                         + " VALUES(?,?,(SELECT COALESCE(MAX(version),0)+1 FROM mundus_preinforme"
-                        + " WHERE proyecto_id=?),'GENERANDO',?) RETURNING id",
+                        + " WHERE proyecto_id=?),'GENERANDO',?,?) RETURNING id",
                 Long.class,
                 proyectoId,
                 proyectoVersion,
                 proyectoId,
-                seccionesTotal);
+                seccionesTotal,
+                versionAgente);
     }
 
     public void guardarSeccion(long preinformeId, int orden, SeccionGeneradaDTO s, BigDecimal costoUsd) {
@@ -66,18 +69,20 @@ public class PreinformeRepositorio {
                         id);
         return jdbc
                 .query(
-                        "SELECT id,proyecto_id,proyecto_version,version,estado,secciones_total,secciones_listas"
+                        "SELECT id,proyecto_id,proyecto_version,version_agente,version,estado,secciones_total,secciones_listas"
                                 + " FROM mundus_preinforme WHERE id=?",
                         (rs, i) ->
                                 new PreinformeDTO(
                                         rs.getLong("id"),
                                         rs.getLong("proyecto_id"),
                                         rs.getInt("proyecto_version"),
+                                        rs.getString("version_agente"),
                                         rs.getInt("version"),
                                         rs.getString("estado"),
                                         rs.getInt("secciones_total"),
                                         rs.getInt("secciones_listas"),
                                         secciones),
+
                         id)
                 .stream()
                 .findFirst();
