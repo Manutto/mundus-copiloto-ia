@@ -1,0 +1,11 @@
+# Demo E2: el backend usa el Asistente real (AsistenteHttp) que corre en el host con uvicorn,
+# y el Asistente usa Ollama (GPU del host) y el RAG en el Postgres de este compose.
+#   docker compose -f compose.yaml -f compose.demo.yaml up -d --build backend
+# Sin este archivo, el backend sigue en modo mock.
+services:
+  backend:
+    environment:
+      ASISTENTE_MODO: http
+      ASISTENTE_URL: ${ASISTENTE_URL:-http://host.docker.internal:8000}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

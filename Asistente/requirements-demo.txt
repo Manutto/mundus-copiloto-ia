@@ -1,0 +1,8 @@
+# Dependencias para levantar el Asistente fuera del CI (demo E2). Sin versiones fijas: no reemplaza
+# el lock con hashes que define I4 (DAS 3.1). Instalar con:
+#   pip install -r Asistente/requirements.txt -r Asistente/requirements-demo.txt
+langchain-ollama
+langchain-anthropic
+tenacity
+pyyaml
+httpx

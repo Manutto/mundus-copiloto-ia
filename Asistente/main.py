@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from llm.cadena import EntradaRechazadaError, redactar_seccion
 from llm.modelos import SeccionGenerada
 from llm.proveedores import obtener_configuracion_llm
+from rag.contexto import recuperar_para_seccion
 from rag.router import router as rag_router
 
 MANIFIESTO_RUTA = Path(__file__).resolve().parents[1] / "agente.json"
@@ -84,6 +85,10 @@ def version():
 
 @app.post("/llm/redactar-seccion", response_model=SeccionGenerada)
 def endpoint_redactar_seccion(solicitud: SolicitudRedaccion):
+    # Si el orquestador no envía fragmentos, el Asistente los recupera del RAG (B07).
+    fragmentos = solicitud.fragmentos or recuperar_para_seccion(
+        codigo=solicitud.codigo, titulo=solicitud.titulo, proyecto=solicitud.proyecto
+    )
     try:
         return redactar_seccion(
             codigo=solicitud.codigo,
@@ -91,7 +96,7 @@ def endpoint_redactar_seccion(solicitud: SolicitudRedaccion):
             tipo_ingreso=solicitud.tipoIngreso,
             proyecto=solicitud.proyecto,
             datos_sdi=solicitud.datosSdi,
-            fragmentos=solicitud.fragmentos,
+            fragmentos=fragmentos,
             campos_pendientes=[c.model_dump() for c in solicitud.camposPendientes],
         )
     except EntradaRechazadaError as ex:

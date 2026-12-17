@@ -135,4 +135,6 @@ def obtener_llm_respaldo():
 
     modelo_local = os.getenv("LLM_RESPALDO", MODELO_RESPALDO_DEFECTO)
     base_url = os.getenv("OLLAMA_URL", "http://localhost:11434")
-    return ChatOllama(model=modelo_local, base_url=base_url, temperature=0.2)
+    # Ollama usa por defecto un contexto corto: el prompt con fragmentos del RAG no cabría.
+    num_ctx = int(os.getenv("OLLAMA_NUM_CTX", "8192"))
+    return ChatOllama(model=modelo_local, base_url=base_url, temperature=0.2, num_ctx=num_ctx)
