@@ -4,13 +4,15 @@ import { mundusApi } from '../../services/mundus';
 import type { CatalogoRespuesta } from '../../types/mundus';
 import FormularioSdi from './FormularioSdi';
 import ListaProyectos from './ListaProyectos';
+import PreinformeView from '../preinforme/PreinformeView';
 import './mundus.css';
 
-/** Vista "Proyectos Mundus": lista de proyectos y formulario SDI (B03). */
+/** Vista "Proyectos Mundus": lista de proyectos, formulario SDI (B03) y pre-informe (B13). */
 export default function MundusProyectos() {
   const [catalogo, setCatalogo] = useState<CatalogoRespuesta | null>(null);
   const [error, setError] = useState('');
   const [abierto, setAbierto] = useState<number | 'nuevo' | null>(null);
+  const [preinforme, setPreinforme] = useState<{ id: number; nombre: string } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     mundusApi
@@ -22,6 +24,17 @@ export default function MundusProyectos() {
       });
     return () => controller.abort();
   }, []);
+  if (preinforme)
+    return (
+      <PreinformeView
+        proyectoId={preinforme.id}
+        nombreProyecto={preinforme.nombre}
+        onVolver={() => {
+          setAbierto(preinforme.id);
+          setPreinforme(null);
+        }}
+      />
+    );
   if (abierto === null)
     return <ListaProyectos onNuevo={() => setAbierto('nuevo')} onAbrir={setAbierto} />;
   if (error)
@@ -39,6 +52,7 @@ export default function MundusProyectos() {
       catalogo={catalogo}
       proyectoInicial={abierto === 'nuevo' ? null : abierto}
       onVolver={() => setAbierto(null)}
+      onPreinforme={(id, nombre) => setPreinforme({ id, nombre })}
     />
   );
 }
