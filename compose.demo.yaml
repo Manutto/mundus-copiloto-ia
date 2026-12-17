@@ -7,5 +7,7 @@ services:
     environment:
       ASISTENTE_MODO: http
       ASISTENTE_URL: ${ASISTENTE_URL:-http://host.docker.internal:8000}
+      # Con el LLM local una sección puede pasar de 90 s cuando hay varias en cola.
+      ASISTENTE_TIMEOUT_SEGUNDOS: ${ASISTENTE_TIMEOUT_SEGUNDOS:-300}
     extra_hosts:
       - "host.docker.internal:host-gateway"

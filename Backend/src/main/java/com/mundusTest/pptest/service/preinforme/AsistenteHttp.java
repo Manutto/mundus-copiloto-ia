@@ -23,10 +23,12 @@ public class AsistenteHttp implements AsistentePort {
     private final RestClient cliente;
     private final CatalogoSdi catalogo;
 
-    public AsistenteHttp(@Value("${asistente.url}") String url, CatalogoSdi catalogo) {
+    public AsistenteHttp(@Value("${asistente.url}") String url,
+                         @Value("${asistente.timeout-segundos:90}") long timeoutSegundos,
+                         CatalogoSdi catalogo) {
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(5));
-        factory.setReadTimeout(Duration.ofSeconds(90));
+        factory.setReadTimeout(Duration.ofSeconds(timeoutSegundos));
         this.cliente = RestClient.builder().baseUrl(url).requestFactory(factory).build();
         this.catalogo = catalogo;
     }
