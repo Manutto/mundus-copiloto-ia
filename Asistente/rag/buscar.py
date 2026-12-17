@@ -1,5 +1,6 @@
 import argparse
 import os
+import threading
 import psycopg
 from dotenv import find_dotenv, load_dotenv
 from pgvector.psycopg import register_vector
@@ -23,12 +24,17 @@ DB_PORT = _req_env("DB_PORT")
 MODELO_NOMBRE = os.getenv("EMBEDDING_MODEL", "intfloat/multilingual-e5-base")
 
 _modelo = None
+_candado_modelo = threading.Lock()
 
 
 def obtener_modelo() -> SentenceTransformer:
+    """Carga e5 una sola vez aunque lleguen varias secciones en paralelo.
+
+    RAG_DISPOSITIVO=cpu deja la GPU libre para el LLM local (vacío = automático)."""
     global _modelo
-    if _modelo is None:
-        _modelo = SentenceTransformer(MODELO_NOMBRE)
+    with _candado_modelo:
+        if _modelo is None:
+            _modelo = SentenceTransformer(MODELO_NOMBRE, device=os.getenv("RAG_DISPOSITIVO") or None)
     return _modelo
 
 
