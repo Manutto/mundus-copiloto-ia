@@ -117,7 +117,7 @@ jobs:
       - name: Agentops · validar plantillas de prompt
         run: python scripts/validar_plantillas.py
       - name: Agentops · contenido de ejemplo pendiente (DAS 13)
-        # Informa hasta el 11-12, avisa desde el 12-12 y falla desde el 16-12 (hora de Santiago).
+        # Informa hasta el 11-12, avisa desde el 12-12 y falla desde el 05-01 (hora de Santiago, D32).
         run: |
           hoy="$(TZ=America/Santiago date +%F)"
           archivos="$(grep -rlE '^[[:space:]]*ejemplo:[[:space:]]*true|"ejemplo":[[:space:]]*true' \
@@ -129,10 +129,10 @@ jobs:
           lista="$(echo "$archivos" | tr '\n' ' ')"
           if [[ "$hoy" < "2026-12-12" ]]; then
             echo "::notice::Contenido de ejemplo por reemplazar: $lista"
-          elif [[ "$hoy" < "2026-12-16" ]]; then
-            echo "::warning::Contenido de ejemplo por reemplazar antes del 16-12: $lista"
+          elif [[ "$hoy" < "2027-01-05" ]]; then
+            echo "::warning::Contenido de ejemplo por reemplazar antes del 05-01 (D32): $lista"
           else
-            echo "::error::Queda contenido de ejemplo después del 16-12: $lista"
+            echo "::error::Queda contenido de ejemplo después del 05-01: $lista"
             exit 1
           fi
 
