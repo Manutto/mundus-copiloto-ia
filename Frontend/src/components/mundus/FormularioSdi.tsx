@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  FileText,
   FlaskConical,
   Save,
   ShieldAlert,
@@ -71,10 +72,13 @@ export default function FormularioSdi({
   catalogo,
   proyectoInicial,
   onVolver,
+  onPreinforme,
 }: {
   catalogo: CatalogoRespuesta;
   proyectoInicial: number | null;
   onVolver: () => void;
+  /** Abre la vista del pre-informe (B13) de un proyecto ya guardado. */
+  onPreinforme?: (proyectoId: number, nombre: string) => void;
 }) {
   const [proyectoId, setProyectoId] = useState<number | null>(proyectoInicial);
   const [borrador, setBorrador] = useState<Borrador>(() =>
@@ -277,6 +281,16 @@ export default function FormularioSdi({
           {DEMO_HABILITADA && !soloLectura && (
             <button className="button secondary" onClick={() => void cargarEjemplo()}>
               <FlaskConical size={16} /> Cargar ejemplo LAT
+            </button>
+          )}
+          {onPreinforme && proyectoId !== null && (
+            <button
+              className="button secondary"
+              disabled={sucio || guardando}
+              title={sucio ? 'Guarda los cambios antes de generar el pre-informe' : undefined}
+              onClick={() => onPreinforme(proyectoId, borrador.nombre)}
+            >
+              <FileText size={16} /> Pre-informe
             </button>
           )}
           <button

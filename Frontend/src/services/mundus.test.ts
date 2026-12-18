@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ErrorMundus, esInyeccion, mundusApi } from './mundus';
+import { ErrorMundus, esInyeccion, mundusApi, preinformeApi } from './mundus';
 import { proyectoGuardado } from '../test/catalogo';
 
 function respuestaJson(cuerpo: unknown, status = 200) {
@@ -134,5 +134,24 @@ describe('esInyeccion', () => {
 
   it('no confunde otros errores con una inyección', () => {
     expect(esInyeccion({ campo: 'nombre', mensaje: 'es obligatorio' })).toBe(false);
+  });
+});
+
+describe('preinformeApi', () => {
+  it('genera con POST en la ruta del proyecto y consulta con GET', async () => {
+    const fetchFalso = simularFetch(respuestaJson({ id: 5, estado: 'GENERANDO' }, 202));
+
+    await expect(preinformeApi.generar(29)).resolves.toMatchObject({ id: 5 });
+    const [ruta, init] = fetchFalso.mock.calls[0];
+    expect(ruta).toBe('/api/mundus/proyectos/29/preinformes');
+    expect(init?.method).toBe('POST');
+
+    simularFetch(respuestaJson({ id: 5, estado: 'COMPLETO' }));
+    await expect(preinformeApi.obtener(5)).resolves.toMatchObject({ estado: 'COMPLETO' });
+  });
+
+  it('entrega las URL de descarga de Word y Excel', () => {
+    expect(preinformeApi.urlWord(5)).toBe('/api/mundus/preinformes/5/docx');
+    expect(preinformeApi.urlExcel(5)).toBe('/api/mundus/preinformes/5/faltantes.xlsx');
   });
 });

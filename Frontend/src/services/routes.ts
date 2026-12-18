@@ -27,6 +27,11 @@ export const routes = {
   mundusVersiones: (id: number) => `/api/mundus/proyectos/${id}/versiones`,
   mundusVersion: (id: number, version: number) =>
     `/api/mundus/proyectos/${id}/versiones/${version}`,
+  // Pre-informe (B10/B13)
+  mundusPreinformes: (proyectoId: number) => `/api/mundus/proyectos/${proyectoId}/preinformes`,
+  mundusPreinforme: (id: number) => `/api/mundus/preinformes/${id}`,
+  mundusPreinformeDocx: (id: number) => `/api/mundus/preinformes/${id}/docx`,
+  mundusPreinformeExcel: (id: number) => `/api/mundus/preinformes/${id}/faltantes.xlsx`,
   projects: (
     region: string,
     anio: string,

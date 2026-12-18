@@ -7,6 +7,7 @@ import type {
   ProyectoSdi,
   VersionResumen,
 } from '../types/mundus';
+import type { Preinforme } from '../types/preinforme';
 
 /**
  * Error de la API Mundus con el ProblemDetail completo. A diferencia de api() (services/http.ts),
@@ -77,6 +78,16 @@ export const mundusApi = {
       method: 'PUT',
       body: JSON.stringify(proyecto),
     }),
+};
+
+/** Pre-informe (B10): generar responde de inmediato con estado GENERANDO; el avance se consulta. */
+export const preinformeApi = {
+  generar: (proyectoId: number) =>
+    pedir<Preinforme>(routes.mundusPreinformes(proyectoId), { method: 'POST' }),
+  obtener: (id: number, signal?: AbortSignal) =>
+    pedir<Preinforme>(routes.mundusPreinforme(id), { signal }),
+  urlWord: (id: number) => routes.mundusPreinformeDocx(id),
+  urlExcel: (id: number) => routes.mundusPreinformeExcel(id),
 };
 
 /** El backend marca los rechazos del SanitizadorEntrada con "inyección" en el mensaje (B04). */
