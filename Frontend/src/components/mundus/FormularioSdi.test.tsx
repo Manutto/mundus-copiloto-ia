@@ -20,9 +20,10 @@ function dibujar(proyectoInicial: number | null = null) {
 }
 
 async function completarEncabezado(usuario: ReturnType<typeof userEvent.setup>) {
+  await usuario.click(screen.getByRole('button', { name: 'Completar sin Excel' }));
   await usuario.type(screen.getByLabelText(/Nombre del proyecto \*/), 'Línea de prueba');
   await usuario.type(screen.getByLabelText(/Tipología \(literal art. 3\)/), 'B');
-  await usuario.click(screen.getByRole('button', { name: 'Región del Biobío' }));
+  await usuario.selectOptions(screen.getByLabelText(/Regiones/), 'Región del Biobío');
   await usuario.type(screen.getByRole('textbox', { name: 'Agregar comuna' }), 'Concepción{Enter}');
 }
 
@@ -42,6 +43,7 @@ describe('FormularioSdi: proyecto nuevo', () => {
     const crear = vi.spyOn(mundusApi, 'crear');
     const { usuario } = dibujar();
 
+    await usuario.click(screen.getByRole('button', { name: 'Completar sin Excel' }));
     await usuario.click(screen.getByRole('button', { name: 'Guardar versión 1' }));
 
     expect(crear).not.toHaveBeenCalled();
@@ -99,11 +101,16 @@ describe('FormularioSdi: proyecto nuevo', () => {
     expect(screen.getByRole('button', { name: 'Guardar versión 1' })).toBeEnabled();
   });
 
-  it('muestra los campos de un PAS solo cuando el PAS está activo', async () => {
+  it('muestra los campos opcionales de un PAS activo en la SDI completa', async () => {
     const { usuario } = dibujar();
     expect(screen.queryByRole('button', { name: /PAS 138/ })).not.toBeInTheDocument();
 
+    await usuario.click(screen.getByRole('button', { name: 'Completar sin Excel' }));
+    await usuario.click(screen.getByText('Permisos ambientales sectoriales (PAS)'));
     await usuario.click(screen.getByRole('checkbox', { name: /PAS 138/ }));
+    expect(screen.queryByRole('button', { name: /PAS 138/ })).not.toBeInTheDocument();
+
+    await usuario.click(screen.getByRole('button', { name: 'Ver SDI completa' }));
 
     expect(screen.getByRole('button', { name: /PAS 138/ })).toBeInTheDocument();
   });

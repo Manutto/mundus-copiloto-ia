@@ -607,3 +607,29 @@
 .mundus-pendientes-grupo dd {
   margin: 0;
 }
+
+.mundus-topbar .brand {
+  padding: 0;
+  color: #18372d;
+}
+
+.mundus-revision {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.mundus-revision h3,
+.mundus-revision p {
+  margin: 0;
+}
+
+.mundus-revision p {
+  margin-top: 4px;
+}
+
+.mundus-encabezado summary {
+  cursor: pointer;
+}

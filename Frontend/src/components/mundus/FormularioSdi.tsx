@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
-  FlaskConical,
   Save,
   ShieldAlert,
 } from 'lucide-react';
@@ -39,11 +38,6 @@ import ModalMotivo from './ModalMotivo';
 import ResultadosPreinforme from './ResultadosPreinforme';
 
 const CLAVE_AUTOR = 'mundus-autor';
-/**
- * "Cargar ejemplo LAT": en desarrollo (npm run dev) o en un build de demo (VITE_DEMO=true, D22).
- * Es una constante de build: si es false, el import del ejemplo queda fuera del bundle.
- */
-const DEMO_HABILITADA = import.meta.env.DEV || import.meta.env.VITE_DEMO === 'true';
 const ETIQUETAS_ENCABEZADO: Record<string, string> = {
   nombre: 'Nombre del proyecto',
   tipoIngreso: 'Tipo de ingreso',
@@ -83,7 +77,10 @@ export default function FormularioSdi({
   );
   const [versiones, setVersiones] = useState<VersionResumen[]>([]);
   const [viendo, setViendo] = useState<{ version: number; borrador: Borrador } | null>(null);
-  const [abiertos, setAbiertos] = useState<Set<string>>(() => new Set(['DATOS_PROYECTO']));
+  const [cerrados, setCerrados] = useState<Set<string>>(() => new Set());
+  const [mostrarCompleta, setMostrarCompleta] = useState(false);
+  const [editarSinExcel, setEditarSinExcel] = useState(false);
+  const [camposEnRevision, setCamposEnRevision] = useState<Set<string>>(() => new Set());
   const [cargando, setCargando] = useState(proyectoInicial !== null);
   const [guardando, setGuardando] = useState(false);
   const [pidiendoMotivo, setPidiendoMotivo] = useState(false);
@@ -174,13 +171,15 @@ export default function FormularioSdi({
       const nuevo = { ...b, ...parcial };
       return 'nombre' in parcial ? sincronizarNombre(nuevo, 'encabezado') : nuevo;
     });
-  const cambiarCampo = (codigo: string, campo: CampoBorrador) =>
+  const cambiarCampo = (codigo: string, campo: CampoBorrador) => {
+    if (!mostrarCompleta) setCamposEnRevision((actuales) => new Set([...actuales, codigo]));
     actualizar((b) => {
       const nuevo = { ...b, campos: { ...b.campos, [codigo]: campo } };
       return codigo === CAMPO_NOMBRE ? sincronizarNombre(nuevo, 'campo') : nuevo;
     });
+  };
   const alternarBloque = (codigo: string) =>
-    setAbiertos((a) => {
+    setCerrados((a) => {
       const nuevo = new Set(a);
       if (nuevo.has(codigo)) nuevo.delete(codigo);
       else nuevo.add(codigo);
@@ -196,7 +195,7 @@ export default function FormularioSdi({
         .filter((c) => lista.some((e) => e.campo.split('.')[0] === c.codigo))
         .map((c) => c.bloque),
     );
-    setAbiertos((a) => new Set([...a, ...conError]));
+    setCerrados((a) => new Set([...a].filter((codigo) => !conError.has(codigo))));
   };
 
   const guardar = async (motivo?: MotivoEdicion) => {
@@ -224,7 +223,7 @@ export default function FormularioSdi({
       setBorrador(borradorDesde(guardado, catalogo));
       setPreinforme(null);
       setSucio(false);
-      setPreinforme(null);
+      setCamposEnRevision(new Set());
       setExito(
         `Versión ${guardado.version} guardada (${ETIQUETA_MOTIVO[guardado.motivoCambio ?? 'CREACION']}).`,
       );
@@ -260,20 +259,6 @@ export default function FormularioSdi({
     }
   };
 
-  const cargarEjemplo = async () => {
-    if (!DEMO_HABILITADA) return;
-    const ejemplo = (await import('../../mocks/proyecto-lat.json'))
-      .default as unknown as ProyectoSdi;
-    setBorrador({
-      ...borradorDesde(ejemplo, catalogo),
-      creadoPor: borrador.creadoPor || 'consultor1',
-    });
-    setSucio(true);
-    setErrores([]);
-    setAviso('');
-    setExito('Ejemplo LAT (anonimizado) cargado (sin guardar).');
-  };
-
   const importarSdi = async (archivo: File) => {
     setImportando(true);
     setAviso('');
@@ -298,7 +283,13 @@ export default function FormularioSdi({
           ? sincronizarNombre(nuevo, 'campo')
           : nuevo;
       });
-      setExito(`${campos.length} campos importados. Revisa el formulario antes de guardar.`);
+      setCamposEnRevision(new Set());
+      setCerrados(new Set());
+      setMostrarCompleta(false);
+      setEditarSinExcel(true);
+      setExito(
+        `${campos.length} campos importados. Completa los datos del proyecto y revisa los pendientes.`,
+      );
     } catch (e) {
       setAviso(e instanceof Error ? e.message : 'No se pudo importar la matriz.');
     } finally {
@@ -326,6 +317,8 @@ export default function FormularioSdi({
 
   const siguienteVersion = (versiones[versiones.length - 1]?.version ?? 0) + 1;
 
+  const mostrarFormulario = proyectoId !== null || editarSinExcel;
+
   if (cargando) return <div className="blank-state">Cargando proyecto…</div>;
 
   return (
@@ -335,14 +328,12 @@ export default function FormularioSdi({
           <button className="text-button" onClick={volver}>
             <ArrowLeft size={14} /> Proyectos Mundus
           </button>
-          <div className="eyebrow">FORMULARIO SDI · CONTRATO C2</div>
           <h2>{borrador.nombre || 'Nuevo proyecto'}</h2>
-          <p>
-            {proyectoId === null
-              ? 'Se guardará como versión 1 (creación).'
-              : `Proyecto ${proyectoId} · versión vigente v${siguienteVersion - 1}.`}{' '}
-            {total.disponibles} de {total.total} campos disponibles.
-          </p>
+          {proyectoId !== null && (
+            <p>
+              Proyecto {proyectoId} · versión vigente v{siguienteVersion - 1}
+            </p>
+          )}
         </div>
         <div className="mundus-acciones">
           {!soloLectura && (
@@ -360,23 +351,28 @@ export default function FormularioSdi({
               />
             </label>
           )}
-          {DEMO_HABILITADA && !soloLectura && (
-            <button className="button secondary" onClick={() => void cargarEjemplo()}>
-              <FlaskConical size={16} /> Cargar ejemplo LAT
+          {mostrarFormulario ? (
+            <button
+              className="button primary"
+              disabled={guardando || importando || soloLectura || Boolean(procesando) || generando}
+              onClick={() => (proyectoId === null ? void guardar() : setPidiendoMotivo(true))}
+            >
+              <Save size={16} />
+              {guardando
+                ? 'Guardando…'
+                : proyectoId === null
+                  ? 'Guardar versión 1'
+                  : `Guardar versión ${siguienteVersion}`}
+            </button>
+          ) : (
+            <button
+              className="button secondary"
+              type="button"
+              onClick={() => setEditarSinExcel(true)}
+            >
+              Completar sin Excel
             </button>
           )}
-          <button
-            className="button primary"
-            disabled={guardando || importando || soloLectura || Boolean(procesando) || generando}
-            onClick={() => (proyectoId === null ? void guardar() : setPidiendoMotivo(true))}
-          >
-            <Save size={16} />
-            {guardando
-              ? 'Guardando…'
-              : proyectoId === null
-                ? 'Guardar versión 1'
-                : `Guardar versión ${siguienteVersion}`}
-          </button>
         </div>
       </div>
 
@@ -431,95 +427,114 @@ export default function FormularioSdi({
         </div>
       )}
 
-      <div className="mundus-editor">
-        <div className="mundus-columna">
-          <EncabezadoProyecto
-            borrador={visible}
-            regiones={catalogo.regiones}
-            pasDisponibles={pasDisponibles}
-            errores={porCampo}
-            soloLectura={soloLectura}
-            onChange={cambiar}
-          />
-          {bloques.map((bloque) => {
-            const campos = camposDeBloque(catalogo, bloque);
-            const cuenta = contarDisponibles(campos, visible);
-            const abierto = abiertos.has(bloque.codigo);
-            const conErrores = campos.some((c) => porCampo.has(c.codigo));
-            return (
-              <section className="panel mundus-bloque" key={bloque.codigo}>
-                <button
-                  type="button"
-                  className="mundus-bloque-head"
-                  aria-expanded={abierto}
-                  onClick={() => alternarBloque(bloque.codigo)}
-                >
-                  {abierto ? <ChevronDown size={17} /> : <ChevronRight size={17} />}
-                  <strong>{bloque.titulo}</strong>
-                  {conErrores && <span className="status-pill status-review">Con errores</span>}
-                  <span className="mundus-contador">
-                    {cuenta.disponibles} de {cuenta.total} disponibles
-                  </span>
-                </button>
-                {abierto && (
-                  <div className="mundus-bloque-campos">
-                    {campos.map((def) => (
-                      <CampoSdi
-                        key={def.codigo}
-                        def={def}
-                        campo={visible.campos[def.codigo]}
-                        errores={porCampo.get(def.codigo) ?? []}
-                        soloLectura={soloLectura}
-                        nota={
-                          def.codigo === CAMPO_NOMBRE
-                            ? 'Sincronizado con el nombre del proyecto.'
-                            : undefined
-                        }
-                        onChange={(c) => cambiarCampo(def.codigo, c)}
-                      />
-                    ))}
-                  </div>
-                )}
-              </section>
-            );
-          })}
-        </div>
-        <aside className="mundus-lateral">
-          <ResultadosPreinforme
-            resultado={proyectoId !== null && !soloLectura && !sucio ? preinforme : null}
-            puedeGenerar={proyectoId !== null && !soloLectura && !sucio}
-            iniciando={generando}
-            guardando={guardando}
-            onGenerar={() => void generar()}
-          />
-          <section className="panel mundus-resumen">
-            <div className="panel-title">
+      {mostrarFormulario && (
+        <div className="mundus-editor">
+          <div className="mundus-columna">
+            <EncabezadoProyecto
+              borrador={visible}
+              regiones={catalogo.regiones}
+              pasDisponibles={pasDisponibles}
+              errores={porCampo}
+              soloLectura={soloLectura}
+              onChange={cambiar}
+            />
+            <section
+              className="panel mundus-resumen mundus-revision"
+              aria-label="Revisión de la SDI"
+            >
               <div>
-                <h3>Avance de la SDI</h3>
+                <h3>{mostrarCompleta ? 'Matriz SDI' : 'Campos por completar'}</h3>
                 <p>
-                  {total.disponibles} de {total.total} disponibles · {total.respondidos} respondidos
+                  {total.disponibles} campos disponibles · {total.respondidos} respondidos
                 </p>
               </div>
-            </div>
-            <div className="progress-track" aria-hidden="true">
-              <div
-                style={{ width: `${total.total ? (100 * total.disponibles) / total.total : 0}%` }}
-              />
-            </div>
-            <p className="mundus-nota">
-              Los campos sin responder no se envían. Los obligatorios (*) deben quedar «Disponible»
-              o «Pendiente» con responsable y fecha.
-            </p>
-          </section>
-          {proyectoId !== null && (
-            <HistorialVersiones
-              versiones={versiones}
-              viendo={viendo?.version ?? null}
-              onVer={(v) => void verVersion(v)}
+              <button
+                className="button secondary"
+                type="button"
+                aria-pressed={mostrarCompleta}
+                onClick={() => {
+                  setMostrarCompleta(!mostrarCompleta);
+                  setCerrados(new Set());
+                }}
+              >
+                {mostrarCompleta ? 'Ver solo por completar' : 'Ver SDI completa'}
+              </button>
+            </section>
+            {bloques.map((bloque) => {
+              const campos = camposDeBloque(catalogo, bloque).filter((def) => {
+                if (mostrarCompleta || porCampo.has(def.codigo) || camposEnRevision.has(def.codigo))
+                  return true;
+                if (def.codigo === CAMPO_NOMBRE) return false;
+                const campo = visible.campos[def.codigo];
+                if (!campo?.estado) return def.obligatorio;
+                if (campo.estado === 'PENDIENTE')
+                  return !campo.responsable.trim() || !campo.fechaEntrega;
+                if (campo.estado === 'DISPONIBLE') return !campo.valor.trim();
+                return def.obligatorio;
+              });
+              if (!campos.length) return null;
+              const cuenta = contarDisponibles(campos, visible);
+              const abierto = !cerrados.has(bloque.codigo);
+              const conErrores = campos.some((c) => porCampo.has(c.codigo));
+              return (
+                <section className="panel mundus-bloque" key={bloque.codigo}>
+                  <button
+                    type="button"
+                    className="mundus-bloque-head"
+                    aria-expanded={abierto}
+                    onClick={() => alternarBloque(bloque.codigo)}
+                  >
+                    {abierto ? <ChevronDown size={17} /> : <ChevronRight size={17} />}
+                    <strong>{bloque.titulo}</strong>
+                    {conErrores && <span className="status-pill status-review">Con errores</span>}
+                    <span className="mundus-contador">
+                      {cuenta.disponibles} de {cuenta.total} disponibles
+                    </span>
+                  </button>
+                  {abierto && (
+                    <div className="mundus-bloque-campos">
+                      {campos.map((def) => (
+                        <CampoSdi
+                          key={def.codigo}
+                          def={def}
+                          campo={visible.campos[def.codigo]}
+                          errores={porCampo.get(def.codigo) ?? []}
+                          soloLectura={soloLectura}
+                          nota={
+                            def.codigo === CAMPO_NOMBRE
+                              ? 'Sincronizado con el nombre del proyecto.'
+                              : undefined
+                          }
+                          onChange={(c) => cambiarCampo(def.codigo, c)}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+          <aside className="mundus-lateral">
+            <ResultadosPreinforme
+              resultado={proyectoId !== null && !soloLectura && !sucio ? preinforme : null}
+              puedeGenerar={proyectoId !== null && !soloLectura && !sucio}
+              iniciando={generando}
+              guardando={guardando}
+              onGenerar={() => void generar()}
             />
-          )}
-        </aside>
-      </div>
+            {proyectoId !== null && (
+              <details className="panel mundus-historial">
+                <summary>Historial de versiones</summary>
+                <HistorialVersiones
+                  versiones={versiones}
+                  viendo={viendo?.version ?? null}
+                  onVer={(v) => void verVersion(v)}
+                />
+              </details>
+            )}
+          </aside>
+        </div>
+      )}
 
       {pidiendoMotivo && (
         <ModalMotivo
