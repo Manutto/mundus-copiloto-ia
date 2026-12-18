@@ -107,17 +107,12 @@ def endpoint_redactar_seccion(solicitud: SolicitudRedaccion):
                     busqueda.consulta, seccion=solicitud.codigo, tipologia=busqueda.tipologia,
                     descripcion_tipologia=busqueda.descripcionTipologia, nombre_proyecto=busqueda.nombreProyecto,
                 )
-                referencias = []
                 for f in recuperados:
                     texto = texto_referencial(f["texto"])
                     if texto:
                         fragmentos.append({"fragmentoId": f["fragmentoId"], "titulo": "DdP comparable", "texto": texto})
-                        referencias.append((f["expedienteId"], f["pagina"]))
-                logger.info("DdP comparables sección=%s tipología=%s referencias=%s",
-                            solicitud.codigo, busqueda.tipologia, referencias)
-            except (ErrorPostgres, OSError, RuntimeError, ValueError) as ex:
-                logger.warning("No se pudo recuperar DdP comparables para %s: %s",
-                               solicitud.codigo, type(ex).__name__)
+            except (ErrorPostgres, OSError, RuntimeError, ValueError):
+                logger.warning("No se pudo recuperar DdP comparables")
         alertas = []
         if solicitud.comparables is not None and os.getenv("REVISION_PREINFORME", "true").lower() == "true":
             busqueda = solicitud.comparables

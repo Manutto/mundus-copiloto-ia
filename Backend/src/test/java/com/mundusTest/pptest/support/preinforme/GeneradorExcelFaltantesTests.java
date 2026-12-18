@@ -1,6 +1,7 @@
 package com.mundusTest.pptest.support.preinforme;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -21,6 +22,8 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class GeneradorExcelFaltantesTests {
 
@@ -154,5 +157,45 @@ class GeneradorExcelFaltantesTests {
         assertEquals("Monto total", celda(hoja(xlsx), 1, 1));
         assertEquals("", GeneradorExcelFaltantes.humanizar(""));
         assertEquals("A b", GeneradorExcelFaltantes.humanizar("a_b"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "1.5.2, Plano, Delimitar el emplazamiento",
+        "1.2.2, Identificación, Confirmar la titularidad",
+        "1.4.1, Antecedentes legales, Confirmar la titularidad",
+        "1.10, Evacuación, Fijar cuándo",
+        "1.10, Cierre inmediato, Fijar cuándo",
+        "1.10, Monitoreo, Fijar qué eventos",
+        "1.10, Evaluación, Fijar qué eventos",
+        "1.10, Equipos, Dimensionar los recursos",
+        "1.10, Vehículos, Dimensionar los recursos",
+        "1.10, Capacitación, Determinar las medidas",
+        "1.7.1, Plan de contingencias, Definir las medidas",
+        "1.7.1, Plan de emergencia, Definir las medidas",
+        "1.5.3, Área de ocupación, Delimitar el área",
+        "1.7.1, Fecha de inicio, Fijar los hitos",
+        "1.7.1, Hito, Fijar los hitos",
+        "1.7.1, Mano de obra, Dimensionar los servicios",
+        "1.7.1, Dotación, Dimensionar los servicios",
+        "1.8.5, Poda, Fijar los trabajos",
+        "1.8.5, Inspección, Fijar los intervalos",
+        "1.3.4, Tipo, Confirmar la tipología",
+        "1.3.6, Duración, Fijar el horizonte",
+        "1.5.1, Ubicación, Precisar el emplazamiento",
+        "1.5.4, Acceso, Definir qué accesos",
+        "1.6.1, Obra, Definir la configuración",
+        "1.7.5, Suministro, Dimensionar los suministros",
+        "1.7.8, Retiro, Dimensionar el acopio",
+        "1.7.9, Descarga, Dimensionar el tratamiento",
+        "1.7.10, Insumo, Definir las condiciones de almacenamiento",
+        "1.8.1, Proceso, Definir las condiciones de operación",
+        "1.9.1, Retiro, Definir la secuencia"
+    })
+    void vinculaElDatoFaltanteConLaDecisionTecnica(String codigo, String dato, String inicioDecision) {
+        var informe = preinforme(seccion(codigo, new FaltanteDTO(dato, "Por confirmar", "", null)));
+        var filas = new GeneradorExcelFaltantes().filas(proyecto(), informe);
+        assertEquals(1, filas.size());
+        assertTrue(filas.get(0).decision().startsWith(inicioDecision), filas.get(0).decision());
     }
 }

@@ -310,6 +310,32 @@ class TestCadenaRedaccion(unittest.TestCase):
         self.assertIn("[PENDIENTE: confirmar cifra 999999]", res.texto)
         self.assertEqual(res.estado, "PARCIAL")
 
+
+    def test_reintenta_salida_invalida_y_registra_ambos_consumos(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+
+        raw = SimpleNamespace(
+            usage_metadata={"input_tokens": 50, "output_tokens": 10},
+            response_metadata={"model": "qwen2.5:7b"},
+        )
+        valido = SeccionLLM(estado="PARCIAL", texto="Borrador para revisión.")
+        for segundo, esperado in ((valido, "qwen2.5:7b"), (None, "error")):
+            with self.subTest(esperado=esperado):
+                cadena = Mock()
+                cadena.invoke.side_effect = [{"parsed": None, "raw": raw}, {"parsed": segundo, "raw": raw}]
+                with patch("llm.cadena.crear_cadena_redaccion", return_value=cadena):
+                    resultado = redactar_seccion(codigo="1.2.1", titulo="Titular", proveedor="ollama")
+                self.assertEqual(cadena.invoke.call_count, 2)
+                self.assertEqual(resultado.metadatos.modelo, esperado)
+                self.assertEqual(resultado.metadatos.tokensEntrada, 100)
+                self.assertEqual(resultado.metadatos.tokensSalida, 20)
+                if segundo is None:
+                    self.assertEqual(resultado.estado, "SIN_INFORMACION")
+                    self.assertIn("no se pudo generar", resultado.texto)
+                else:
+                    self.assertEqual(resultado.texto, valido.texto)
+
     @unittest.skipUnless(TIENE_LANGCHAIN_CORE, "langchain_core no está instalado en este entorno")
     def test_crear_cadena_redaccion_cloud_usa_fallback_cuando_falta_api_key(self):
         from langchain_core.runnables import RunnableLambda
@@ -401,6 +427,41 @@ class TestFastApiAsistente(unittest.TestCase):
         self.assertIn("bocatoma", entrada["fragmentos"][0]["texto"])
         self.assertNotIn("212", entrada["fragmentos"][0]["texto"])
         self.assertEqual(resp.json()["evidencias"][0]["fragmentoIds"], ["ddp-externa"])
+
+
+    def test_revision_documentada_por_tipologia_y_fallo_del_buscador(self):
+        escenarios = (
+            ("DIA", "b.1", "Línea de transmisión", "aves y quirópteros"),
+            ("EIA", "c", "Central hidroeléctrica", "alcance de la intervención"),
+        )
+        for ingreso, tipologia, descripcion, esperado in escenarios:
+            with self.subTest(ingreso=ingreso):
+                solicitud = {"codigo": "1.7.1", "titulo": "Obras", "tipoIngreso": ingreso,
+                             "comparables": {"consulta": "Obras principales", "nombreProyecto": "Proyecto",
+                                             "tipologia": tipologia, "descripcionTipologia": descripcion}}
+                with patch.dict(os.environ, {"LLM_PROVEEDOR": "fake", "REVISION_PREINFORME": "true"}), \
+                        patch("main.buscar_comparables", side_effect=RuntimeError("Buscar sin conexión")), \
+                        patch("main.logger") as logger:
+                    respuesta = self.client.post("/llm/redactar-seccion", json=solicitud)
+                self.assertEqual(respuesta.status_code, 200)
+                logger.warning.assert_called_once_with("No se pudo recuperar DdP comparables")
+                faltantes = respuesta.json()["faltantes"]
+                self.assertEqual(len([f for f in faltantes if f["fuentes"]]), 2)
+                alerta = next(f for f in faltantes if esperado in f["dato"])
+                self.assertTrue(alerta["decisionDependiente"])
+                self.assertEqual(len(alerta["fuentes"]), 2)
+                self.assertTrue(all(f["url"].startswith("https://") for f in alerta["fuentes"]))
+
+    def test_revision_no_aplica_fuera_de_sus_secciones(self):
+        from llm.revision_preinforme import revisiones
+
+        self.assertEqual(revisiones("1.2.1", "DIA", "b.1", "Línea de transmisión"), [])
+        self.assertEqual(revisiones("1.7.1", "CONSULTA", "b.1", "Línea de transmisión"), [])
+        alerta = revisiones("1.5.1", "DIA", "b.1", "Línea de transmisión")[0]
+        self.assertIn("artículo 19", alerta.fuentes[1].titulo)
+        alerta = revisiones("1.7.10", "EIA", "c", "Central hidroeléctrica")[0]
+        self.assertIn("PAS 140", alerta.fuentes[0].titulo)
+        self.assertIn("artículo 18", alerta.fuentes[1].titulo)
 
 
 if __name__ == "__main__":

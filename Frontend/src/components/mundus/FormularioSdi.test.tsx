@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import FormularioSdi from './FormularioSdi';
 import { MENSAJE_INYECCION } from './CampoSdi';
 import { ErrorMundus, mundusApi } from '../../services/mundus';
@@ -26,6 +26,8 @@ async function completarEncabezado(usuario: ReturnType<typeof userEvent.setup>) 
   await usuario.selectOptions(screen.getByLabelText(/Regiones/), 'Región del Biobío');
   await usuario.type(screen.getByRole('textbox', { name: 'Agregar comuna' }), 'Concepción{Enter}');
 }
+
+afterEach(() => vi.restoreAllMocks());
 
 beforeEach(() => {
   vi.spyOn(mundusApi, 'versiones').mockResolvedValue([
@@ -101,6 +103,38 @@ describe('FormularioSdi: proyecto nuevo', () => {
     expect(screen.getByRole('button', { name: 'Guardar versión 1' })).toBeEnabled();
   });
 
+  it('carga una matriz y mantiene visibles los campos que requieren atención', async () => {
+    const fetcher = vi.spyOn(globalThis, 'fetch');
+    const campos = [
+      { codigo: 'nombre_proyecto', estado: 'DISPONIBLE', valor: 'Proyecto de prueba' },
+      { codigo: 'vida_util', estado: 'PENDIENTE', observacion: 'Confirmar duración' },
+    ];
+    fetcher.mockResolvedValueOnce(new Response(JSON.stringify(campos)));
+    const { usuario } = dibujar();
+    const excel = new File(['matriz'], 'matriz.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    await usuario.upload(screen.getByLabelText('Importar matriz SDI'), excel);
+    expect(await screen.findByRole('heading', { name: 'Proyecto de prueba' })).toBeInTheDocument();
+    expect(screen.getByText('Vida útil')).toBeInTheDocument();
+    expect(screen.queryByText('Nombre del proyecto (SDI)')).not.toBeInTheDocument();
+    expect(fetcher.mock.calls[0][0]).toBe('/api/mundus/proyectos/importar-sdi');
+    expect(fetcher.mock.calls[0][1]?.body).toBeInstanceOf(FormData);
+
+    await usuario.click(screen.getByRole('button', { name: 'Ver SDI completa' }));
+    expect(screen.getByText('Nombre del proyecto (SDI)')).toBeInTheDocument();
+    await usuario.click(screen.getByRole('button', { name: 'Ver solo por completar' }));
+    expect(screen.queryByText('Nombre del proyecto (SDI)')).not.toBeInTheDocument();
+  });
+
+  it('mantiene disponible la carga tras un rechazo del Excel', async () => {
+    vi.spyOn(mundusApi, 'importarSdi').mockRejectedValue(new Error('La matriz está incompleta'));
+    const { usuario } = dibujar();
+    await usuario.upload(screen.getByLabelText('Importar matriz SDI'), new File(['x'], 'mal.xlsx'));
+    expect(await screen.findByText('La matriz está incompleta')).toBeInTheDocument();
+    expect(screen.getByLabelText('Importar matriz SDI')).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Guardar versión 1' })).not.toBeInTheDocument();
+  });
   it('muestra los campos opcionales de un PAS activo en la SDI completa', async () => {
     const { usuario } = dibujar();
     expect(screen.queryByRole('button', { name: /PAS 138/ })).not.toBeInTheDocument();
@@ -145,6 +179,106 @@ describe('FormularioSdi: proyecto existente', () => {
     ).toBeInTheDocument();
   });
 
+  it('consulta el avance y permite revisar y descargar ambos resultados', async () => {
+    vi.spyOn(mundusApi, 'vigente').mockResolvedValue(proyectoGuardado(1));
+    const secciones = [{ codigo: '1.3.1', titulo: 'Nombre', texto: 'Redacción del proyecto' }];
+    const sdi = [
+      {
+        seccion: '1.5.1',
+        dato: 'Cruce de cauce',
+        observacion: 'Confirmar con planos',
+        origen: 'REVISION_DOCUMENTADA',
+        responsable: 'Consultor',
+        plazo: '2027-01-15',
+        decision: 'Revisar obras',
+        fuentes: [{ tipo: 'Guía PAS', titulo: 'Guía oficial', url: 'https://www.sea.gob.cl/' }],
+      },
+      {
+        seccion: '1.6.1',
+        dato: 'Obras',
+        observacion: null,
+        origen: 'ERROR_GENERACION',
+        responsable: null,
+        plazo: '',
+        decision: 'Reintentar',
+      },
+      {
+        seccion: '1.4.1',
+        dato: 'Fecha de inicio',
+        observacion: null,
+        origen: 'SUGERENCIA',
+        responsable: 'Profesional',
+        plazo: '',
+        decision: 'Revisar el cronograma',
+      },
+    ];
+    const fetcher = vi.spyOn(globalThis, 'fetch');
+    fetcher.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          id: 44,
+          estado: 'PROCESANDO',
+          seccionesTotal: 1,
+          seccionesListas: 0,
+          secciones: [],
+          sdi: [],
+        }),
+      ),
+    );
+    fetcher.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          id: 44,
+          estado: 'COMPLETO',
+          seccionesTotal: 1,
+          seccionesListas: 1,
+          secciones,
+          sdi,
+        }),
+      ),
+    );
+    const { usuario } = dibujar(7);
+    await screen.findByRole('heading', { name: 'Línea de prueba' });
+    await usuario.click(screen.getByRole('button', { name: 'Generar preinforme' }));
+    expect(await screen.findByText('0 de 1 secciones procesadas.')).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Preinforme con observaciones/, {}, { timeout: 4000 }),
+    ).toBeInTheDocument();
+
+    await usuario.click(screen.getByRole('button', { name: /Preinforme.*Word/ }));
+    expect(screen.getByText('Redacción del proyecto')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Descargar Word' })).toHaveAttribute(
+      'href',
+      '/api/mundus/preinformes/44/docx',
+    );
+    await usuario.click(screen.getByRole('button', { name: /SDI de faltantes.*Excel/ }));
+    expect(screen.queryByText('Redacción del proyecto')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Guía oficial' })).toHaveAttribute(
+      'href',
+      'https://www.sea.gob.cl/',
+    );
+    expect(screen.getByText('Por asignar')).toBeInTheDocument();
+    expect(screen.getByText('Responsable sugerido')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Descargar SDI' })).toHaveAttribute(
+      'href',
+      '/api/mundus/preinformes/44/faltantes.xlsx',
+    );
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
+      '/api/mundus/proyectos/7/preinformes',
+      '/api/mundus/preinformes/44',
+    ]);
+  });
+
+  it('informa cuando no se puede iniciar el preinforme', async () => {
+    vi.spyOn(mundusApi, 'vigente').mockResolvedValue(proyectoGuardado(1));
+    vi.spyOn(mundusApi, 'generarPreinforme').mockRejectedValue(
+      new Error('Asistente no disponible'),
+    );
+    const { usuario } = dibujar(7);
+    await screen.findByRole('heading', { name: 'Línea de prueba' });
+    await usuario.click(screen.getByRole('button', { name: 'Generar preinforme' }));
+    expect(await screen.findByText('Asistente no disponible')).toBeInTheDocument();
+  });
   it('si no se puede cargar el proyecto, lo informa en vez de mostrar un formulario vacío', async () => {
     vi.spyOn(mundusApi, 'vigente').mockRejectedValue(
       new ErrorMundus(404, 'Proyecto no encontrado'),

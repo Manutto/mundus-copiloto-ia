@@ -7,6 +7,7 @@ import com.mundusTest.pptest.dto.mundus.CampoSdiDTO;
 import com.mundusTest.pptest.dto.mundus.ProyectoSdiDTO;
 import com.mundusTest.pptest.dto.mundus.TipologiaDTO;
 import com.mundusTest.pptest.dto.preinforme.FaltanteDTO;
+import com.mundusTest.pptest.dto.preinforme.FuenteRevisionDTO;
 import com.mundusTest.pptest.dto.preinforme.MetadatosDTO;
 import com.mundusTest.pptest.dto.preinforme.PreinformeDTO;
 import com.mundusTest.pptest.dto.preinforme.SeccionEstructuraDTO;
@@ -92,5 +93,29 @@ class GeneradoresPreinformeTests {
             assertEquals("2026-12-10", hoja.getRow(1).getCell(5).getStringCellValue());
         }
     }
-}
 
+    @Test
+    void documentosIncluyenLasFuentesDeRevision() throws Exception {
+        var url = "https://www.sea.gob.cl/documentacion/guias-y-criterios";
+        var falta = new FaltanteDTO("Cruce de cauce", "Revisar el plano", "Confirmar las obras", "Consultor",
+                List.of(new FuenteRevisionDTO("Guía SEA", "Guía oficial", url)));
+        var referencia = new SeccionGeneradaDTO("1.5.1", "Ubicación", "PARCIAL", "Ubicación informada.",
+                List.of(falta, new FaltanteDTO("Plano", "Pendiente", "Revisar plano", "Titular")),
+                List.of(), new MetadatosDTO("modelo", false, 0, 0, 0, 0));
+        var informe = new PreinformeDTO(3L, 1L, 1, 1, "COMPLETO", 1, 1, List.of(referencia));
+        try (var doc = new XWPFDocument(new ByteArrayInputStream(new GeneradorDocx().generar(proyecto, informe)))) {
+            var texto = String.join("\n", doc.getParagraphs().stream().map(p -> p.getText()).toList());
+            assertTrue(texto.contains("Puntos para revisión profesional"));
+            assertTrue(texto.contains("1.5.1 · Cruce de cauce"));
+            assertTrue(texto.contains("Revisar el plano Confirmar las obras"));
+            assertEquals(url, doc.getHyperlinks()[0].getURL());
+        }
+        var excel = new GeneradorExcelFaltantes(new CatalogoSdi(JsonMapper.builder().build()), JsonMapper.builder().build());
+        try (var libro = new XSSFWorkbook(new ByteArrayInputStream(excel.generar(proyecto, informe)))) {
+            var fila = libro.getSheetAt(0).getRow(2);
+            assertEquals("Confirmar las obras", fila.getCell(6).getStringCellValue());
+            assertEquals("Revisión documentada", fila.getCell(7).getStringCellValue());
+            assertEquals("Guía oficial — " + url, fila.getCell(8).getStringCellValue());
+        }
+    }
+}
