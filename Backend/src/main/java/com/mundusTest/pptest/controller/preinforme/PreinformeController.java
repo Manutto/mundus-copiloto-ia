@@ -35,7 +35,7 @@ public class PreinformeController {
 
     @GetMapping("/mundus/preinformes/{id}")
     public PreinformeDTO obtener(@PathVariable long id) {
-        return service.obtener(id);
+        return service.obtenerConSdi(id);
     }
 
     @GetMapping("/mundus/preinformes/{id}/docx")

@@ -114,12 +114,14 @@ def redactar_seccion(
             raise EntradaRechazadaError(nombre_campo, patron)
 
     lista_fragmentos = fragmentos or []
+    pendientes = ", ".join(c.get("etiqueta") or c["codigo"] for c in (campos_pendientes or []))
+    datos_prompt = f"{datos_sdi}\nCampos pendientes de la SDI: {pendientes}" if pendientes else datos_sdi
     prompt_usuario = formatear_prompt_redaccion(
         codigo=codigo,
         titulo=titulo,
         tipo_ingreso=tipo_ingreso,
         proyecto=proyecto or f"Sección {codigo} - {titulo}",
-        datos_sdi=datos_sdi,
+        datos_sdi=datos_prompt,
         fragmentos=lista_fragmentos,
     )
     fragmento_ids = _extraer_fragmento_ids(lista_fragmentos)
@@ -154,6 +156,18 @@ def redactar_seccion(
             )
             if modo == "ollama":
                 uso_respaldo = True
+            if seccion_llm is None:
+                segundo = _invocar_con_reintentos(cadena, {"prompt_usuario": prompt_usuario})
+                seccion_llm = segundo["parsed"]
+                entrada, salida, _, _ = _extraer_tokens_y_modelo(segundo.get("raw"), config["modelo"])
+                tokens_in += entrada
+                tokens_out += salida
+                if seccion_llm is None:
+                    modelo_usado = "error"
+                    seccion_llm = SeccionLLM(
+                        estado="SIN_INFORMACION",
+                        texto="[PENDIENTE: no se pudo generar esta sección]",
+                    )
         else:
             seccion_llm = resultado_bruto
             tokens_in, tokens_out, modelo_usado, uso_respaldo = 0, 0, config["modelo"], modo == "ollama"

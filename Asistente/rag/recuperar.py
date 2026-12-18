@@ -1,5 +1,7 @@
 
 import os
+import re
+import unicodedata
 
 from rag import buscar
 
@@ -26,12 +28,20 @@ def _tiene_secciones_secundarias(cur) -> bool:
 
 
 def _buscar_grupo(cur, *, consulta, vector, fuentes, limite, umbral,
-                  tipologia=None, seccion=None):
+                  tipologia=None, seccion=None, excluir_proyecto=None, tecnologia=None):
     if not fuentes or limite == 0:
         return []
     filtro = "fuente_tipo = ANY(%(fuentes)s::text[]) AND length(texto) >= 80"
     if tipologia is not None:
         filtro += " AND rtrim(lower(tipologia), '.') = %(tipologia)s"
+    titulo_normalizado = (
+        "regexp_replace(translate(lower(coalesce(titulo, '')), 'áéíóúüñ', 'aeiouun'), "
+        "'[^a-z0-9]+', '', 'g')"
+    )
+    if excluir_proyecto:
+        filtro += f" AND strpos({titulo_normalizado}, %(excluir_proyecto)s) = 0"
+    if tecnologia:
+        filtro += f" AND strpos({titulo_normalizado}, %(tecnologia)s) > 0"
     if seccion is not None:
         filtro_seccion = "seccion_ddp = %(seccion)s"
         if _tiene_secciones_secundarias(cur):
@@ -79,14 +89,16 @@ def _buscar_grupo(cur, *, consulta, vector, fuentes, limite, umbral,
     """
     cur.execute(sql, {"vec": vector, "q": consulta, "fuentes": list(fuentes),
                       "limite": limite, "umbral": umbral, "candidatos": max(40, limite),
-                      "tipologia": tipologia, "seccion": seccion})
+                      "tipologia": tipologia, "seccion": seccion,
+                      "excluir_proyecto": excluir_proyecto, "tecnologia": tecnologia})
     columnas = [d.name for d in cur.description]
     return [dict(zip(columnas, fila)) for fila in cur.fetchall()]
 
 
 def buscar_filtrado(consulta: str, *, tipologia: str | None = None,
                     seccion_ddp: str | None = None, fuentes: list[str] | None = None,
-                    k_guia: int = 4, k_ddp: int = 4) -> list[dict]:
+                    k_guia: int = 4, k_ddp: int = 4, excluir_proyecto: str | None = None,
+                    tecnologia: str | None = None) -> list[dict]:
     consulta = consulta.strip()
     if not consulta:
         raise ValueError("consulta no puede estar vacia")
@@ -114,6 +126,29 @@ def buscar_filtrado(consulta: str, *, tipologia: str | None = None,
         with conn.cursor() as cur:
             comunes = dict(consulta=consulta, vector=vector, umbral=umbral)
             nacionales = _buscar_grupo(cur, **comunes, fuentes=guias, limite=k_guia)
-            proyectos = _buscar_grupo(cur, **comunes, fuentes=ddp, limite=k_ddp,
-                                      tipologia=tipologia, seccion=seccion_ddp)
+            proyectos = _buscar_grupo(cur, **comunes, fuentes=ddp, limite=k_ddp, tipologia=tipologia,
+                                      seccion=seccion_ddp, excluir_proyecto=excluir_proyecto, tecnologia=tecnologia)
     return nacionales + proyectos
+
+
+def _nombre_normalizado(texto: str) -> str:
+    simple = unicodedata.normalize("NFD", texto.lower())
+    return re.sub(r"[^a-z0-9]", "", simple)
+
+
+def buscar_comparables(consulta: str, *, seccion: str, tipologia: str,
+                       descripcion_tipologia: str, nombre_proyecto: str) -> list[dict]:
+    if not tipologia.strip().rstrip("."):
+        return []
+    familia = _nombre_normalizado(descripcion_tipologia + " " + nombre_proyecto)
+    tecnologias = ("hidroelectric", "fotovoltaic", "eolic", "termoelectric", "geotermic")
+    tecnologia = next((opcion for opcion in tecnologias if opcion in familia), None)
+    return buscar_filtrado(
+        consulta, tipologia=tipologia, seccion_ddp=seccion, fuentes=["DDP"], k_guia=0, k_ddp=2,
+        excluir_proyecto=_nombre_normalizado(nombre_proyecto), tecnologia=tecnologia,
+    )
+
+
+def texto_referencial(texto: str) -> str:
+    fragmentos = re.split(r"(?<=[.!?])\s+|\n+", texto[:1400])
+    return " ".join(p.strip() for p in fragmentos if not re.search(r"\d", p) and len(p.strip()) >= 35)

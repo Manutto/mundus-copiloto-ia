@@ -4,11 +4,18 @@ from pydantic import BaseModel, Field
 EstadoSeccion = Literal["RESPALDADA", "PARCIAL", "SIN_INFORMACION"]
 
 
+class FuenteRevision(BaseModel):
+    tipo: str
+    titulo: str
+    url: str
+
+
 class Faltante(BaseModel):
     dato: str = Field(description="Dato o información que falta en la SDI")
     motivo: str = Field(description="Por qué el SEA exige este dato")
     decisionDependiente: str = Field(description="Qué decisión técnica depende de este dato")
     responsableSugerido: str = Field(description="Titular o especialista sugerido")
+    fuentes: List[FuenteRevision] = Field(default_factory=list)
 
 
 class Evidencia(BaseModel):

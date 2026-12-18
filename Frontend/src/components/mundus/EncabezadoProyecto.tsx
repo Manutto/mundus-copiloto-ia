@@ -101,21 +101,43 @@ export default function EncabezadoProyecto({
         </label>
 
         <div className="mundus-ancho" id="campo-regiones">
-          <span className="form-label">
-            Regiones * <small>(selección múltiple)</small>
-          </span>
+          <label className="form-label" htmlFor="mundus-region">
+            Regiones *
+          </label>
+          {!soloLectura && (
+            <select
+              id="mundus-region"
+              value=""
+              onChange={(e) => {
+                if (e.target.value) onChange({ regiones: [...borrador.regiones, e.target.value] });
+              }}
+            >
+              <option value="">Agregar región</option>
+              {regiones
+                .filter((r) => !borrador.regiones.includes(r.nombre))
+                .map((r) => (
+                  <option key={r.nombre} value={r.nombre}>
+                    {r.nombre}
+                  </option>
+                ))}
+            </select>
+          )}
           <div className="mundus-chips">
-            {regiones.map((r) => (
-              <button
-                key={r.nombre}
-                type="button"
-                aria-pressed={borrador.regiones.includes(r.nombre)}
-                className={`mundus-chip ${borrador.regiones.includes(r.nombre) ? 'selected' : ''}`}
-                disabled={soloLectura}
-                onClick={() => onChange({ regiones: alternar(borrador.regiones, r.nombre) })}
-              >
-                {r.nombre}
-              </button>
+            {borrador.regiones.map((region) => (
+              <span className="mundus-chip selected" key={region}>
+                {region}
+                {!soloLectura && (
+                  <button
+                    type="button"
+                    aria-label={`Quitar región ${region}`}
+                    onClick={() =>
+                      onChange({ regiones: borrador.regiones.filter((r) => r !== region) })
+                    }
+                  >
+                    <X size={12} />
+                  </button>
+                )}
+              </span>
             ))}
           </div>
           <Errores errores={errores} campo="regiones" />
@@ -164,8 +186,15 @@ export default function EncabezadoProyecto({
           <Errores errores={errores} campo="comunas" />
         </div>
 
-        <div className="mundus-ancho" id="campo-pasActivos">
-          <span className="form-label">Permisos ambientales sectoriales (PAS) requeridos</span>
+        <details
+          className="mundus-ancho"
+          id="campo-pasActivos"
+          open={errores.has('pasActivos') || undefined}
+        >
+          <summary className="form-label">
+            Permisos ambientales sectoriales (PAS)
+            {borrador.pasActivos.length > 0 ? ` · ${borrador.pasActivos.length} seleccionados` : ''}
+          </summary>
           <div className="mundus-chips">
             {pasDisponibles.map((pas) => (
               <label className="mundus-check" key={pas}>
@@ -180,7 +209,7 @@ export default function EncabezadoProyecto({
             ))}
           </div>
           <Errores errores={errores} campo="pasActivos" />
-        </div>
+        </details>
 
         <label id="campo-creadoPor">
           <span className="form-label">Autor de la versión</span>

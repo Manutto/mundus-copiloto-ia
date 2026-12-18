@@ -23,6 +23,9 @@ export const routes = {
   // Proyecto Mundus versionado (contrato C2, D14)
   mundusCatalogo: '/api/mundus/sdi/catalogo',
   mundusProyectos: '/api/mundus/proyectos',
+  mundusImportarSdi: '/api/mundus/proyectos/importar-sdi',
+  mundusPreinformes: (proyecto: number) => `/api/mundus/proyectos/${proyecto}/preinformes`,
+  mundusPreinforme: (id: number) => `/api/mundus/preinformes/${id}`,
   mundusProyecto: (id: number) => `/api/mundus/proyectos/${id}`,
   mundusVersiones: (id: number) => `/api/mundus/proyectos/${id}/versiones`,
   mundusVersion: (id: number, version: number) =>

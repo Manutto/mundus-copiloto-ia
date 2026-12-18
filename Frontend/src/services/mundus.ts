@@ -1,12 +1,33 @@
 import { routes } from './routes';
 import type {
   CatalogoRespuesta,
+  CampoSdi,
   ErrorCampo,
   ProblemDetail,
   ProyectoResumen,
   ProyectoSdi,
   VersionResumen,
 } from '../types/mundus';
+
+export interface FilaSdi {
+  seccion: string;
+  dato: string;
+  observacion: string | null;
+  responsable: string | null;
+  plazo: string;
+  decision: string;
+  origen?: 'FORMULARIO' | 'SUGERENCIA' | 'ERROR_GENERACION' | 'REVISION_DOCUMENTADA';
+  fuentes?: { tipo: string; titulo: string; url: string }[];
+}
+
+export interface Preinforme {
+  id: number;
+  estado: string;
+  seccionesTotal: number;
+  seccionesListas: number;
+  secciones: { codigo: string; titulo: string; texto: string | null }[];
+  sdi: FilaSdi[];
+}
 
 /**
  * Error de la API Mundus con el ProblemDetail completo. A diferencia de api() (services/http.ts),
@@ -34,7 +55,7 @@ async function pedir<T>(path: string, init?: RequestInit): Promise<T> {
       ...init,
       headers: {
         Accept: 'application/json',
-        ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(typeof init?.body === 'string' ? { 'Content-Type': 'application/json' } : {}),
         ...init?.headers,
       },
     });
@@ -62,6 +83,15 @@ async function pedir<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const mundusApi = {
+  importarSdi: (archivo: File) => {
+    const cuerpo = new FormData();
+    cuerpo.set('archivo', archivo);
+    return pedir<CampoSdi[]>(routes.mundusImportarSdi, { method: 'POST', body: cuerpo });
+  },
+  generarPreinforme: (id: number) =>
+    pedir<Preinforme>(routes.mundusPreinformes(id), { method: 'POST' }),
+  preinforme: (id: number, signal: AbortSignal) =>
+    pedir<Preinforme>(routes.mundusPreinforme(id), { signal }),
   catalogo: (signal?: AbortSignal) => pedir<CatalogoRespuesta>(routes.mundusCatalogo, { signal }),
   listar: (signal?: AbortSignal) => pedir<ProyectoResumen[]>(routes.mundusProyectos, { signal }),
   vigente: (id: number, signal?: AbortSignal) =>

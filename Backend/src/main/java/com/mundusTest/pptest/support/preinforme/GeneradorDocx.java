@@ -26,7 +26,6 @@ import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTStyle;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.STStyleType;
 import org.springframework.stereotype.Component;
 
-/** Word editable con el borrador del Capítulo 1 (B11). Sin referencias a fuentes (pedido de Mundus). */
 @Component
 public class GeneradorDocx {
     static final String AVISO = "Información referencial elaborada con los antecedentes del titular.";
@@ -44,10 +43,36 @@ public class GeneradorDocx {
             for (SeccionGeneradaDTO s : preinforme.secciones()) {
                 seccion(doc, s);
             }
+            alertas(doc, preinforme);
             doc.write(out);
             return out.toByteArray();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+
+    private static void alertas(XWPFDocument doc, PreinformeDTO preinforme) {
+        var conAlertas = preinforme.secciones().stream()
+                .filter(s -> s.faltantes().stream().anyMatch(f -> !f.fuentes().isEmpty())).toList();
+        if (conAlertas.isEmpty()) return;
+        var encabezado = doc.createParagraph();
+        encabezado.setPageBreak(true);
+        var titulo = encabezado.createRun();
+        titulo.setText("Puntos para revisión profesional");
+        titulo.setBold(true);
+        for (var seccion : conAlertas) {
+            for (var alerta : seccion.faltantes()) {
+                if (alerta.fuentes().isEmpty()) continue;
+                doc.createParagraph().createRun().setText(seccion.codigo() + " · " + alerta.dato());
+                doc.createParagraph().createRun().setText(alerta.motivo() + " " + alerta.decisionDependiente());
+                var fuentes = doc.createParagraph();
+                for (var fuente : alerta.fuentes()) {
+                    var enlace = fuentes.createHyperlinkRun(fuente.url());
+                    enlace.setText(fuente.titulo());
+                    enlace.setColor("17574B");
+                    enlace.addBreak();
+                }
+            }
         }
     }
 
